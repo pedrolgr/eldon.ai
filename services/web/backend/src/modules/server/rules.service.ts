@@ -23,11 +23,23 @@ export class RulesService {
         moderationRules: {
           omit: { serverId: true, countSince: true, updatedAt: true },
         },
+        channels: {
+          where: { type: ChannelType.TEXT },
+          select: { discordChannelId: true },
+        },
       },
     });
+    const rules = server?.moderationRules ?? DEFAULT_RULES;
+    // O canal dos avisos pode ter sido apagado no Discord depois de salvo.
+    const hasLogChannel = server?.channels.some(
+      ({ discordChannelId }) => discordChannelId === rules.logChannelId,
+    );
 
     return {
-      rules: server?.moderationRules ?? DEFAULT_RULES,
+      rules: {
+        ...rules,
+        logChannelId: hasLogChannel ? rules.logChannelId : null,
+      },
       roles: server?.roles ?? [],
       allowedActions: findAllowedActions(permissions),
       // Nulo enquanto o bot não informou as permissões que tem.

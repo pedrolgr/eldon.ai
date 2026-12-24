@@ -607,6 +607,7 @@ describe('Server API', () => {
       prisma.server.findUnique.mockResolvedValue({
         roles: [{ id: 'r1', name: 'Moderação' }],
         botPermissions: '2',
+        channels: [],
         moderationRules: null,
       });
 
@@ -621,6 +622,25 @@ describe('Server API', () => {
         allowedActions: ['ALERT'],
         botActions: ['ALERT', 'KICK'],
       });
+    });
+
+    it('esquece o canal de avisos que foi apagado no Discord', async () => {
+      mockGuilds();
+      const findLogChannel = async (channels: object[]) => {
+        prisma.server.findUnique.mockResolvedValue({
+          channels,
+          moderationRules: { ...RULES, logChannelId: 'c1' },
+        });
+        const response = await request(app.getHttpServer())
+          .get('/server/s1/rules')
+          .set('Cookie', session)
+          .expect(200);
+        return (response.body as { rules: { logChannelId: string | null } })
+          .rules.logChannelId;
+      };
+
+      expect(await findLogChannel([{ discordChannelId: 'c1' }])).toBe('c1');
+      expect(await findLogChannel([])).toBeNull();
     });
   });
 });
