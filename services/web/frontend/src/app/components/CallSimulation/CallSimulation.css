@@ -1,0 +1,215 @@
+.simulation {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--eldon-column);
+  gap: 16px 28px;
+  margin: 0;
+  --eldon-column: 420px;
+}
+
+.simulation-call { position: relative; z-index: 1; min-height: 540px; }
+
+/* The beacon is placed from here, so the face always looks over Eldon's column. */
+.simulation-eldon {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 20px;
+}
+
+.simulation-hill { position: absolute; top: -350px; left: 50%; }
+
+/* What Eldon is doing, written straight onto the hill */
+.analysis { position: relative; display: grid; gap: 14px; align-content: start; }
+
+.analysis-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1875rem;
+  text-align: center;
+}
+
+.analysis-clip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 52px;
+  padding-inline: 18px;
+  border: 2px dashed rgb(165 191 191 / 0.35);
+  border-radius: 26px;
+  color: var(--text-muted);
+  transition: border-color 200ms ease;
+}
+
+.analysis-clip.is-loaded {
+  border: 0;
+  background: var(--night-600);
+  color: var(--text);
+  animation: clip-land 420ms 700ms ease-out both;
+}
+
+.analysis-clip strong { font-family: var(--font-display); }
+.analysis.is-flagged .analysis-clip { background: #5a3630; }
+
+.analysis .wave { justify-content: flex-end; }
+.analysis .wave i { animation: wave-scan 900ms calc(var(--bar) * 38ms) ease-in-out infinite; }
+.analysis.is-flagged .wave i { background: var(--ember); animation: none; }
+
+.analysis-steps { display: grid; gap: 12px; }
+
+.analysis-steps > div {
+  display: grid;
+  grid-template-columns: 8px 6.6em minmax(0, 1fr);
+  gap: 0 12px;
+  min-height: 2.7em;
+  line-height: 1.35;
+}
+
+.analysis-steps > div::before {
+  content: '';
+  width: 8px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--night-600);
+  transition: background-color 200ms ease;
+}
+
+.analysis-steps > div.is-done::before { background: var(--beacon); }
+.analysis.is-flagged .analysis-steps > div.is-done::before { background: var(--ember); }
+.analysis-steps dt { color: var(--text-muted); }
+.analysis-steps dd { margin: 0; animation: step-in 260ms ease-out; }
+
+.simulation mark {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--ember);
+  color: var(--ink);
+}
+
+/* Eldon's own app: where the moderator finds the clip */
+.report {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 272px;
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  background: var(--night-700);
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.report-head strong { font-family: var(--font-display); }
+.report-head span { margin-left: auto; font-size: 0.9375rem; color: var(--text-muted); }
+.report-empty { place-self: center; color: var(--text-muted); }
+
+.report-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px;
+  animation: report-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.report-who { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 0.9375rem; }
+.report-who strong { font-family: var(--font-display); font-size: 1.0625rem; color: var(--text); }
+.report-who span { display: inline-flex; align-items: center; gap: 5px; }
+.report-when { margin-left: auto; }
+.report-text { font-size: 1.4375rem; font-weight: 500; line-height: 1.35; }
+.report-reason { font-size: 0.9375rem; color: var(--text-muted); }
+.report-reason strong { font-weight: 600; color: var(--text); }
+
+.report-player { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; color: var(--text-muted); }
+.report-player .wave i { max-width: 6px; background: var(--lagoon); }
+
+.report-play {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--beacon);
+  color: var(--ink);
+}
+
+/* The clip in the air */
+.simulation-flight {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 132px;
+  padding: 7px 14px;
+  border-radius: 21px;
+  background: var(--night-900);
+  box-shadow: 0 0 0 3px var(--beacon);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.simulation-note {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  color: #c4d6d4;
+}
+
+.simulation-note button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--night-600);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.simulation-note button:hover { background: var(--tide); }
+.simulation.is-paused .wave i { animation-play-state: paused; }
+
+@keyframes clip-land {
+  0% { opacity: 0; transform: scale(0.94); }
+  45% { opacity: 1; transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes report-in {
+  from { opacity: 0; transform: translateY(-28px); }
+}
+
+/* One column: the call, then the hill below it, so the clip falls onto Eldon.
+   The report takes the place of the analysis to keep the scene on one screen. */
+@media (max-width: 960px) {
+  .simulation { grid-template-columns: minmax(0, 1fr); }
+  .simulation-call { min-height: 0; height: 436px; }
+  .simulation-eldon {
+    width: min(100%, 440px);
+    margin-inline: auto;
+    padding-top: 196px;
+    grid-template-rows: 272px;
+  }
+  .simulation-hill { top: 0; transform: scale(0.6); }
+  .analysis, .report { grid-area: 1 / 1; transition: opacity 250ms ease; }
+  .report, .is-reported .analysis { opacity: 0; }
+  .is-reported .report { opacity: 1; }
+  .report-card { gap: 10px; padding-block: 14px; }
+  .report-text { font-size: 1.25rem; }
+}

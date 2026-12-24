@@ -1,0 +1,109 @@
+.trail {
+  position: relative;
+  display: grid;
+  padding-block: 88px 0;
+}
+
+.trail h2 { position: relative; z-index: 1; max-width: 9em; }
+
+.trail-ground {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 460px;
+}
+
+.trail-ground svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.trail-ground path { fill: var(--night-800); }
+
+.trail-beacon {
+  position: absolute;
+  right: 60px;
+  bottom: 416px;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--straw);
+  box-shadow: 0 0 0 10px #d8dcb4, 0 0 0 20px #d6e2cb, 0 0 0 30px #dbe8dd;
+  transition: background-color 400ms ease, box-shadow 900ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.is-lit .trail-beacon {
+  background: var(--beacon);
+  box-shadow: 0 0 0 40px #ecd68a, 0 0 0 92px #c9d6ab, 0 0 0 160px #cfe0d2;
+  transition-delay: 800ms;
+}
+
+.trail-phrase {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  min-width: 96px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 24px;
+  background: var(--night-800);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+  translate: -50% calc(-100% - 16px);
+  transition: background-color 300ms 900ms ease, color 300ms 900ms ease;
+}
+
+.trail-phrase-0 { animation: trail-phrase-in 400ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.trail-phrase .wave i { animation: wave-scan 900ms calc(var(--bar) * 60ms) ease-in-out infinite; }
+.trail-phrase-2 { background: var(--ember); color: var(--ink); }
+
+/* Into the beacon, which lights up as it lands. */
+.trail-phrase-3 {
+  background: var(--ember);
+  color: var(--ink);
+  opacity: 0;
+  transition: none;
+  animation: trail-phrase-out 1000ms ease-in;
+}
+
+.trail-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 440px;
+  color: var(--text);
+}
+
+.trail-steps li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-inline: 0 28px;
+}
+
+.trail-steps li:nth-child(1) { padding-top: 290px; }
+.trail-steps li:nth-child(2) { padding-top: 222px; }
+.trail-steps li:nth-child(3) { padding-top: 144px; }
+.trail-steps li:nth-child(4) { padding-top: 76px; }
+.trail-steps h3 { font-size: 1.625rem; transition: color 400ms ease; }
+.trail-steps .is-active h3 { color: var(--beacon); }
+.trail-steps p { color: #c4d6d4; }
+
+@keyframes trail-phrase-in {
+  from { opacity: 0; transform: scale(0.5); }
+}
+
+@keyframes trail-phrase-out {
+  0%, 55% { opacity: 1; transform: scale(1); }
+  95% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(40px) scale(0.3); }
+}
+
+@media (max-width: 960px) {
+  .trail { padding-block: 72px 0; }
+  .trail h2 { max-width: 6.5em; }
+  .trail-ground { top: 230px; bottom: auto; height: 150px; }
+  .trail-beacon { top: 186px; right: 34px; bottom: auto; width: 60px; height: 60px; }
+  .is-lit .trail-beacon { box-shadow: 0 0 0 26px #ecd68a, 0 0 0 58px #c9d6ab, 0 0 0 100px #cfe0d2; }
+  .trail-phrase { height: 40px; padding: 0 16px; translate: -50% calc(-100% - 10px); }
+  .trail-steps { grid-template-columns: 1fr; gap: 28px; height: auto; padding-block: 0 72px; margin-top: 210px; }
+  .trail-steps li:nth-child(n) { padding: 0; }
+}

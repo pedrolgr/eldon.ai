@@ -1,0 +1,109 @@
+.hill-watch { position: absolute; inset: 0; }
+
+.hill-watch-beacon {
+  position: absolute;
+  top: 160px;
+  left: calc(50% + min(330px, 25vw));
+}
+
+.hill-watch .hill-rings circle { animation: hill-breathe 4.8s ease-in-out infinite alternate; }
+.hill-watch .hill-rings circle:nth-child(6) { animation-delay: -4.2s; }
+.hill-watch .hill-rings circle:nth-child(5) { animation-delay: -3.6s; }
+.hill-watch .hill-rings circle:nth-child(4) { animation-delay: -3s; }
+.hill-watch .hill-rings circle:nth-child(3) { animation-delay: -2.4s; }
+.hill-watch .hill-rings circle:nth-child(-n + 2) { animation: none; }
+
+.hill-watch .hill-eldon { transform-origin: 0 560px; rotate: var(--lean, 0deg); transition: rotate 900ms cubic-bezier(0.3, 0.9, 0.4, 1); }
+
+.hill-watch .hill-eyes {
+  transform: translate(var(--look-x, 0px), var(--look-y, 0px));
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Off screen nothing needs to move. */
+.hill-watch:not(.is-awake) * { animation-play-state: paused; }
+
+.hill-watch-poke {
+  position: absolute;
+  top: 70px;
+  left: -140px;
+  width: 280px;
+  height: 260px;
+  padding: 0;
+  border: 0;
+  border-radius: 140px 140px 40px 40px;
+  background: none;
+  cursor: pointer;
+}
+
+/* The village at the foot of the hill */
+.village { position: absolute; inset: auto 0 0; height: 220px; pointer-events: none; }
+.village-ground { position: absolute; inset: auto 0 0; width: 100%; height: 160px; }
+.village-ground path { fill: var(--night-950); }
+
+.village-house {
+  position: absolute;
+  bottom: 134px;
+  left: var(--at);
+  width: calc(var(--size) * 104px);
+  translate: -50% 0;
+}
+
+.village-house > svg { display: block; width: 100%; transform-origin: 50% 100%; }
+.house-wall { fill: var(--night-600); }
+.house-roof { fill: var(--tide); }
+.house-window { fill: var(--straw); transition: fill 300ms ease; }
+.house-kid { fill: var(--night-950); transform-box: fill-box; transform-origin: 50% 100%; }
+.house-headset { fill: none; stroke: var(--night-950); stroke-width: 3.5; stroke-linecap: round; }
+
+.is-talking .house-window { fill: var(--beacon); }
+.is-flagged .house-window { fill: var(--ember); }
+.is-talking .house-kid { animation: kid-talk 340ms ease-in-out infinite alternate; }
+
+.village-voice {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  display: flex;
+  width: 96px;
+  padding: 7px 16px;
+  border-radius: 21px;
+  background: var(--mist);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  animation: voice-out 380ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.village-voice .wave i { background: var(--tide); animation: wave-scan 900ms calc(var(--bar) * 60ms) ease-in-out infinite; }
+.is-flagged .village-voice { background: var(--ember); }
+.is-flagged .village-voice .wave i { background: var(--ink); }
+
+@keyframes hill-breathe {
+  from { transform: scale(0.97); }
+  to { transform: scale(1.05); }
+}
+
+@keyframes kid-talk {
+  from { transform: translateY(1px); }
+  to { transform: translateY(-2.5px); }
+}
+
+@keyframes voice-out {
+  from { opacity: 0; transform: translateY(16px) scale(0.4); }
+}
+
+@media (max-width: 960px) {
+  .hill-watch-beacon { top: auto; bottom: 545px; left: 50%; transform: scale(0.72); }
+  .village-house { bottom: 128px; width: calc(var(--size) * 76px); }
+  .village-ground { height: 165px; }
+  .village-voice { width: 78px; padding: 5px 13px; }
+}
+
+@media (max-width: 640px) {
+  .village-house:nth-child(1) { left: 12%; }
+  .village-house:nth-child(3) { left: 37%; }
+  .village-house:nth-child(4) { left: 62%; }
+  .village-house:nth-child(5) { left: 87%; }
+  .village-house:nth-child(2),
+  .village-house:nth-child(6) { display: none; }
+}

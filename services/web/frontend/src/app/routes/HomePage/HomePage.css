@@ -5,37 +5,30 @@
   background: var(--night-800);
 }
 
-.hero-beacon {
-  position: absolute;
-  top: 128px;
-  left: calc(50% + min(300px, 24vw));
-}
-
 /* The rings behind the switch change colour, so it carries its own ground. */
 .hero .locale-switch { border-radius: 10px; background: var(--night-900); }
+.hero .button-quiet { border-color: transparent; background: var(--night-900); }
+.hero .button-quiet:hover { background: var(--night-700); }
 
-.hero-inner {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  column-gap: 60px;
-  min-height: min(780px, 100vh - 80px);
-  padding-bottom: 56px;
-}
+.hero-inner { position: relative; padding-bottom: 40px; }
 
 .hero-text {
+  position: relative;
+  z-index: 1;
   display: grid;
   align-content: center;
   justify-items: start;
   gap: 24px;
-  max-width: 540px;
-  padding-bottom: 40px;
+  max-width: 680px;
+  min-height: 400px;
+  padding-block: 16px 44px;
 }
 
 .hero-text h1 {
-  font-size: clamp(2.75rem, 5.6vw, 4.75rem);
-  line-height: 0.98;
+  font-size: clamp(2.75rem, 5.2vw, 4.125rem);
+  line-height: 1;
   letter-spacing: -0.025em;
+  white-space: pre-line;
 }
 
 .hero-text p {
@@ -45,10 +38,7 @@
 
 .hero-text .button { margin-top: 8px; }
 
-.hero-demo {
-  align-self: end;
-  padding-top: 400px;
-}
+.source-link { display: inline-flex; align-items: center; gap: 8px; }
 
 /* Daylight sections */
 .day {
@@ -64,61 +54,21 @@
 
 .day p { color: var(--ink-muted); }
 
-/* The path of a sentence: each step stands higher, up to the beacon. */
 .day-trail { overflow: hidden; }
 
-.trail {
-  position: relative;
+/* Who it is for: the light itself. */
+.people { background: var(--beacon); color: var(--ink); }
+
+.people-inner {
   display: grid;
-  padding-block: 88px 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px 72px;
+  padding-block: 104px 88px;
 }
 
-.trail h2 { position: relative; z-index: 1; max-width: 9em; }
-
-.trail-ground {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 460px;
-  overflow: visible;
-}
-
-.trail-ground path { fill: var(--night-800); }
-
-.trail-beacon {
-  position: absolute;
-  right: 60px;
-  bottom: 416px;
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: var(--beacon);
-  box-shadow: 0 0 0 40px #ecd68a, 0 0 0 92px #c9d6ab, 0 0 0 160px #cfe0d2;
-}
-
-.trail-steps {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  height: 440px;
-  color: var(--text);
-}
-
-.trail-steps li {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding-inline: 0 28px;
-}
-
-.trail-steps li:nth-child(1) { padding-top: 290px; }
-.trail-steps li:nth-child(2) { padding-top: 222px; }
-.trail-steps li:nth-child(3) { padding-top: 144px; }
-.trail-steps li:nth-child(4) { padding-top: 76px; }
-.trail-steps li:last-child h3 { color: var(--beacon); }
-.trail-steps h3 { font-size: 1.625rem; }
-.trail-steps p { color: #c4d6d4; }
+.people h2 { grid-column: 1 / -1; max-width: 11em; font-size: clamp(2.5rem, 5.4vw, 4.5rem); line-height: 1; }
+.people h3 { margin-bottom: 10px; font-size: 1.75rem; }
+.people-inner p { max-width: 33em; font-size: 1.125rem; }
 
 /* Evidence */
 .evidence { position: relative; margin-top: -1px; background: var(--night-800); }
@@ -134,17 +84,7 @@
 .evidence-text { display: grid; gap: 20px; }
 .evidence-text p { max-width: 34em; color: #c4d6d4; font-size: 1.125rem; }
 
-.evidence-record {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  padding: 32px;
-  border-radius: var(--radius-large);
-  background: var(--night-700);
-}
-
-.evidence-record .record { gap: 20px; }
-.evidence-record .record-text { font-size: 1.75rem; line-height: 1.3; font-weight: 500; }
+.evidence-chat { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 
 .evidence-points { display: grid; gap: 12px; }
 
@@ -165,51 +105,24 @@
 }
 
 /* Setup */
-.setup {
+.setup { display: grid; gap: 56px; padding-block: 104px; }
+.setup-head { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 72px; align-items: end; }
+.setup-head p { font-size: 1.125rem; }
+.setup .button { justify-self: start; }
+
+/* Questions */
+.questions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 40px 72px;
-  align-items: center;
-  padding-block: 104px;
+  gap: 32px 72px;
+  align-items: start;
+  padding-bottom: 112px;
 }
 
-.setup h2 { grid-column: 1 / -1; }
-.setup-steps { display: grid; gap: 28px; }
-
-.setup-steps li {
-  display: grid;
-  grid-template-columns: 48px 1fr;
-  gap: 20px;
-}
-
-.setup-steps h3 { margin-bottom: 4px; font-size: 1.5rem; }
-
-.setup-number {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--beacon);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.375rem;
-}
-
-.setup-chat {
-  display: grid;
-  gap: 22px;
-  padding: 32px;
-  border-radius: var(--radius-large);
-  background: var(--night-900);
-}
-
-.setup-chat p { color: var(--text); }
-.setup-chat p { display: flex; gap: 14px; }
-.setup-chat p > span:last-child { display: grid; gap: 2px; }
-.setup-chat-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--sage); }
-.setup-chat strong { font-family: var(--font-display); }
-.setup-chat code { font-size: 1.125rem; color: var(--beacon); }
+.questions h2 { position: sticky; top: 48px; }
+.questions dl { display: grid; gap: 26px; }
+.questions dt { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; line-height: 1.25; }
+.questions dd { margin-top: 4px; color: var(--ink-muted); }
 
 /* Closing */
 .closing {
@@ -218,19 +131,16 @@
   background: var(--night-800);
 }
 
-.closing-beacon {
-  position: absolute;
-  top: 150px;
-  left: calc(50% + min(330px, 25vw));
-}
-
 .closing-inner {
   position: relative;
   display: grid;
   justify-items: start;
   gap: 22px;
-  padding-block: 128px 150px;
+  padding-block: 128px 350px;
+  pointer-events: none;
 }
+
+.closing-inner > * { pointer-events: auto; }
 
 .closing-inner h2,
 .closing-inner p { max-width: 500px; }
@@ -243,27 +153,35 @@
   justify-content: space-between;
   gap: 8px 24px;
   padding-block: 24px;
-  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 960px) {
-  .hero-beacon { top: 640px; left: 50%; transform: scale(0.72); }
-  .hero-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .hero-text { padding-block: 40px 0; min-height: 370px; align-content: start; }
-  .hero-demo { width: min(100%, 440px); margin-inline: auto; padding-top: 420px; }
+  .hero-text { min-height: 0; padding-block: 28px 36px; }
 
-  .trail { padding-block: 72px 0; }
-  .trail h2 { max-width: 6.5em; }
-  .trail-ground { top: 200px; bottom: auto; height: 150px; }
-  .trail-beacon { top: 156px; right: 34px; bottom: auto; width: 60px; height: 60px; box-shadow: 0 0 0 26px #ecd68a, 0 0 0 58px #c9d6ab, 0 0 0 100px #cfe0d2; }
-  .trail-steps { grid-template-columns: 1fr; gap: 28px; height: auto; padding-block: 0 72px; margin-top: 180px; }
-  .trail-steps li:nth-child(n) { padding: 0; }
+  .people-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 72px 56px; }
 
-  .evidence-inner,
-  .setup { grid-template-columns: minmax(0, 1fr); padding-block: 72px; }
-  .evidence-record { grid-column: 1; grid-row: auto; justify-self: stretch; padding: 24px; }
-  .evidence-record .record-text { font-size: 1.5rem; }
+  .evidence-inner { grid-template-columns: minmax(0, 1fr); padding-block: 72px; }
+  .setup { gap: 36px; padding-block: 72px; }
+  .setup-head { grid-template-columns: minmax(0, 1fr); }
+  .evidence-chat { grid-column: 1; grid-row: auto; align-self: auto; }
 
-  .closing-beacon { top: 670px; left: 50%; transform: scale(0.72); }
-  .closing-inner { padding-block: 72px 520px; }
+  .questions { grid-template-columns: minmax(0, 1fr); padding-bottom: 72px; }
+  .questions h2 { position: static; }
+
+  .closing-inner { padding-block: 72px 715px; }
+}
+
+/* Blocks rise as they are scrolled in, where the browser can do it on its own. */
+@supports (animation-timeline: view()) {
+  .rise,
+  .evidence-points li,
+  .questions dl > div {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(56px); }
 }

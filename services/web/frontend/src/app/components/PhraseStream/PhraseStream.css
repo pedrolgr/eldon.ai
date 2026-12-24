@@ -1,0 +1,110 @@
+.stream { background: var(--night-900); color: var(--text); }
+
+.stream-window { position: relative; height: 350px; overflow: hidden; }
+
+/* The yellow section above spills over: it is the light the sentences cross. */
+.stream-beacon {
+  position: absolute;
+  top: -96px;
+  left: 50%;
+  width: 192px;
+  height: 192px;
+  margin-left: -96px;
+  border-radius: 50%;
+  background: var(--beacon);
+  box-shadow: 0 0 0 40px var(--straw), 0 0 0 88px var(--sage), 0 0 0 144px var(--lagoon), 0 0 0 208px var(--tide);
+  animation: stream-glow 5s ease-in-out infinite alternate;
+}
+
+.stream-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: end;
+  gap: 26px;
+  padding-bottom: 28px;
+}
+
+.stream-heard { clip-path: inset(0 0 0 50%); }
+.stream-judged { clip-path: inset(0 50% 0 0); }
+
+.stream-layer ul { display: flex; width: max-content; animation: stream-drift 46s linear infinite; }
+.stream-layer ul:nth-child(2) { animation-duration: 58s; }
+.stream-window:hover ul,
+.stream.is-paused ul,
+.stream.is-paused .stream-beacon { animation-play-state: paused; }
+
+.stream-layer li { position: relative; padding: 0 22px 30px 0; }
+
+.stream-layer li span {
+  display: block;
+  padding: 13px 24px;
+  border-radius: 28px;
+  background: var(--mist);
+  color: var(--ink);
+  font-size: 1.1875rem;
+  white-space: nowrap;
+}
+
+.stream-layer small {
+  position: absolute;
+  bottom: 0;
+  left: 24px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ember);
+}
+
+.stream-heard small { visibility: hidden; }
+.stream-judged li span { background: var(--night-700); color: var(--text-muted); }
+.stream-judged .is-flagged span { background: var(--ember); color: var(--ink); }
+
+.stream-foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px 40px;
+  align-items: baseline;
+  padding-block: 36px 56px;
+}
+
+.stream-foot h3 { font-size: 1.5rem; }
+.stream-foot ul { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.stream-foot li { font-family: var(--font-display); font-weight: 700; font-size: 1.3125rem; color: var(--ember); }
+
+.stream-note { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; font-size: 0.9375rem; color: #c4d6d4; }
+
+.stream-note button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--night-600);
+  cursor: pointer;
+}
+
+.stream-note button:hover { background: var(--tide); }
+
+@keyframes stream-drift {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes stream-glow {
+  to { box-shadow: 0 0 0 52px var(--straw), 0 0 0 108px var(--sage), 0 0 0 172px var(--lagoon), 0 0 0 242px var(--tide); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-note button { display: none; }
+}
+
+@media (max-width: 960px) {
+  .stream-window { height: 290px; }
+  .stream-beacon { scale: 0.85; top: -64px; width: 128px; height: 128px; margin-left: -64px; }
+  .stream-layer { gap: 16px; }
+  .stream-layer li { padding-right: 14px; }
+  .stream-layer li span { padding: 11px 18px; font-size: 1.0625rem; }
+  .stream-foot { grid-template-columns: minmax(0, 1fr); }
+  .stream-foot ul { gap: 6px 24px; }
+}

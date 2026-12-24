@@ -1,0 +1,87 @@
+.setup-body {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 40px 72px;
+  align-items: center;
+}
+
+.setup-steps { display: grid; gap: 32px; }
+
+.setup-steps li {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 20px;
+}
+
+.setup-steps h3 { margin-bottom: 4px; font-size: 1.5rem; }
+
+.setup-number {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #c9d8d4;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.375rem;
+  transition: background-color 400ms ease;
+}
+
+.is-reached .setup-number { background: var(--beacon); animation: setup-pop 500ms ease; }
+
+.setup-screens { min-width: 0; }
+
+.setup-terminal {
+  display: grid;
+  gap: 10px;
+  padding: 30px 32px 64px;
+  border-radius: var(--radius-large);
+  background: var(--night-900);
+}
+
+.setup-terminal p { display: flex; min-height: 1.6em; color: var(--text-muted); font-size: 1rem; opacity: 0; }
+.setup-terminal .is-command { color: var(--text); }
+.setup-terminal .is-command::before { content: '$'; flex: none; width: 1.4em; font-family: var(--font-mono); color: var(--beacon); }
+.setup-terminal p + .is-command { margin-top: 12px; }
+.setup-terminal code { overflow-wrap: anywhere; }
+.setup-terminal .is-seen { opacity: 1; transition: opacity 200ms ease; }
+.setup-terminal .is-command.is-seen code { animation: setup-type calc(var(--chars) * 32ms) steps(var(--chars)); }
+
+.setup-chat {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  width: min(420px, 90%);
+  margin: -34px 28px 0 auto;
+  padding: 24px 28px;
+  border-radius: var(--radius-large);
+  background: var(--night-600);
+}
+
+.setup-chat p { display: flex; gap: 14px; color: var(--text); opacity: 0; }
+.setup-chat .is-seen { opacity: 1; animation: setup-message 350ms ease-out; }
+.setup-chat p > span:last-child { display: grid; gap: 2px; }
+.setup-chat-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--sage); }
+.setup-chat strong { font-family: var(--font-display); }
+.setup-chat code { font-size: 1.125rem; color: var(--beacon); }
+
+@keyframes setup-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes setup-pop {
+  40% { transform: scale(1.18); }
+}
+
+@keyframes setup-message {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (max-width: 960px) {
+  .setup-body { grid-template-columns: minmax(0, 1fr); }
+  .setup-terminal { padding: 24px 22px 56px; }
+  .setup-terminal p { font-size: 0.9375rem; }
+  .setup-chat { margin-right: 0; padding: 20px; }
+}

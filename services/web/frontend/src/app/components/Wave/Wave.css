@@ -1,0 +1,14 @@
+.wave { display: flex; flex: 1; align-items: center; gap: 3px; height: 28px; }
+
+.wave i {
+  flex: 1;
+  max-width: 5px;
+  height: var(--level);
+  border-radius: 3px;
+  background: var(--beacon);
+}
+
+@keyframes wave-scan {
+  0%, 60%, 100% { transform: scaleY(1); }
+  30% { transform: scaleY(0.45); }
+}

@@ -1,8 +1,20 @@
 export type Locale = "pt-BR" | "en";
 
+interface DemoLine {
+  /** Index in `demo.people`. */
+  who: number;
+  text: string;
+  offensive?: string;
+}
+
+interface StreamPhrase {
+  text: string;
+  /** Why it was flagged. Absent when the sentence is fine. */
+  flag?: string;
+}
+
 const pt = {
   common: {
-    dashboard: "Abrir painel",
     login: "Entrar com Discord",
     logout: "Sair",
     invite: "Convidar o Eldon",
@@ -12,23 +24,79 @@ const pt = {
     brandHome: "Eldon, página inicial",
   },
   home: {
-    title: "Tem alguém de vigia na call.",
+    title: "Tem criança na call.\nTem alguém de vigia.",
     subtitle:
-      "O Eldon entra no canal de voz do seu Discord, transcreve o que é dito e separa para a moderação o que passou do limite, com o áudio junto.",
+      "O Eldon é um projeto de código aberto para a segurança de crianças e a moderação de voz no Discord. Ele ouve a call e separa, com o áudio, o que é impróprio para menores de 18 anos.",
+    guide: "Aprenda a usar no GitHub",
     demo: {
-      label: "Simulação de um canal de voz",
-      channel: "Resenha",
-      listening: "Ouvindo",
-      flagged: "Trecho separado",
+      description:
+        "Simulação: Lia, Téo e Rafa conversam em um canal de voz do Discord com o Eldon.AI na chamada. Rafa ofende alguém. Fora do Discord, o Eldon transcreve o trecho, avalia e registra a ofensa no painel, com o motivo e o áudio.",
+      note: "Simulação com pessoas fictícias",
       pause: "Pausar simulação",
       play: "Retomar simulação",
-      redacted: "trecho ofensivo",
+      server: "Taverna do Dragão",
+      channel: "Resenha",
+      textGroup: "Canais de texto",
+      voiceGroup: "Canais de voz",
+      textChannels: ["geral", "memes", "procura-time"],
+      connected: "Voz conectada",
+      people: ["Lia", "Téo", "Rafa"],
       lines: [
-        { who: "Lia", text: "Bora mais uma? Eu puxo o time.", flagged: false },
-        { who: "Téo", text: "Calma, vou pegar água e já volto.", flagged: false },
-        { who: "Rafa", text: "sai do servidor.", flagged: true },
-        { who: "Lia", text: "Ei, pega leve, Rafa.", flagged: false },
+        { who: 0, text: "Bora mais uma? Eu puxo o time." },
+        { who: 1, text: "Calma, vou pegar água e já volto." },
+        { who: 2, text: "Cala a boca, seu otário, sai do servidor.", offensive: "otário" },
+        { who: 0, text: "Ei, pega leve, Rafa." },
+        { who: 1, text: "Voltei. Perdi alguma coisa?" },
+      ] as DemoLine[],
+      analysis: {
+        title: "Fora do Discord, o Eldon analisa",
+        idle: "Esperando alguém falar",
+        transcript: "Transcrição",
+        verdict: "Avaliação",
+        fine: "Dentro do limite. Não fica salvo.",
+        flagged: "Passou do limite. Vai para o painel.",
+      },
+      report: {
+        title: "Painel do Eldon",
+        when: "agora",
+        reason: "Ofensa direta a outro participante.",
+      },
+    },
+    people: {
+      title: "Feito para proteger quem está ouvindo",
+      groups: [
+        {
+          name: "Segurança de crianças",
+          text: "Em servidor de jogo, criança e adulto dividem o mesmo canal de voz. Por isso o Eldon julga toda fala pela mesma pergunta: isto é impróprio para menores de 18 anos?",
+        },
+        {
+          name: "Moderação de voz em geral",
+          text: "Serve também para comunidades, campeonatos e grupos de amigos. Quem modera recebe o trecho pronto para ouvir, sem passar a noite dentro da call.",
+        },
       ],
+      stream: {
+        title: "O que acende o farol",
+        categories: ["Insultos", "Palavrões", "Discurso de ódio", "Ameaças", "Conteúdo sexual", "Drogas"],
+        description:
+          "Animação: frases ditas em uma call passam sob o farol. As impróprias ficam laranja, com o motivo; as outras seguem sem ser salvas.",
+        note: "Frases de exemplo",
+        pause: "Pausar frases",
+        play: "Retomar frases",
+        phrases: [
+          { text: "Boa, time, ganhamos!" },
+          { text: "Cala a boca, seu lixo.", flag: "Insulto" },
+          { text: "Alguém tem poção sobrando?" },
+          { text: "Amanhã tem prova de matemática." },
+          { text: "Vou te achar na rua.", flag: "Ameaça" },
+          { text: "Mata o chefão pela esquerda!" },
+          { text: "Minha mãe tá chamando, já volto." },
+          { text: "Que merda de partida.", flag: "Palavrão" },
+          { text: "Quem puxa o próximo mapa?" },
+          { text: "Atira, atira, ele tá sem vida!" },
+          { text: "Tenho um baseado aqui, quer?", flag: "Drogas" },
+          { text: "Quinta tem campeonato." },
+        ] as StreamPhrase[],
+      },
     },
     trail: {
       title: "O caminho de uma frase",
@@ -60,29 +128,75 @@ const pt = {
         "O motivo apontado pelo modelo",
         "O áudio original, para ouvir antes de agir",
       ],
-      sample: {
-        user: "Rafa",
-        channel: "Resenha",
-        text: "Cala a boca, seu otário, sai do servidor.",
-        reason: "Ofensa direta a outro participante.",
-      },
+      typing: (name: string) => `${name} está digitando...`,
+      chat: [
+        { who: 0, text: "O Rafa me xingou na call." },
+        { who: 2, text: "Xinguei nada." },
+        { who: 1, text: "Nem vi, tava pegando água." },
+      ],
+    },
+    night: {
+      title: "Cinco horas de call, três trechos salvos",
+      text: "O resto é conversa, e conversa não fica guardada. Quando a frase está dentro do limite, o áudio e a transcrição não vão para o banco.",
+      switchLabel: "O que mostrar da noite",
+      everything: "Tudo o que foi dito",
+      saved: "O que ficou salvo",
+      hours: ["20h", "21h", "22h", "23h", "0h", "1h"],
+      note: "Noite de exemplo",
+      clips: [
+        { when: "21:45", user: "Nando", text: "Joga direito, seu idiota.", reason: "Insulto a outro jogador." },
+        { when: "23:06", user: "Duda", text: "Que merda de time é esse?", reason: "Palavrão." },
+        { when: "00:32", user: "Rafa", text: "Vou te achar na rua, otário.", reason: "Ameaça e insulto direto." },
+      ],
     },
     setup: {
-      title: "De pé em três passos",
+      title: "O Eldon roda na sua máquina",
+      text: "Não há nada para assinar: você baixa o código e liga o seu próprio Eldon. O guia no GitHub explica cada passo, das chaves ao primeiro !start.",
       steps: [
-        { name: "Convide", text: "Adicione o Eldon a um servidor que você gerencia." },
-        { name: "Escolha o canal", text: "No painel, diga qual canal de voz ele deve vigiar." },
-        { name: "Chame", text: "Digite o comando em qualquer canal de texto e ele entra na call." },
+        { name: "Baixe o código", text: "O bot, a API e o painel estão no mesmo repositório." },
+        { name: "Configure", text: "Um comando prepara tudo e diz quais chaves do Discord e da Groq faltam." },
+        { name: "Chame para a call", text: "Ligue o Eldon, escolha o canal de voz no painel e digite !start no Discord." },
       ],
+      missing: "Falta preencher no .env:",
+      running: "Painel aberto em http://localhost:5173",
       chatUser: "Você",
       chatReply: "Entrei no canal de voz Resenha.",
     },
+    questions: {
+      title: "Antes de usar",
+      items: [
+        {
+          question: "Ele substitui um adulto por perto?",
+          answer: "Não. O Eldon ajuda quem cuida do servidor a saber o que aconteceu, mas pode deixar algo passar. Criança em call ainda precisa de um adulto por perto.",
+        },
+        {
+          question: "O Eldon silencia ou expulsa alguém?",
+          answer: "Não. Ele separa o trecho e mostra no painel. O que fazer com a pessoa é decisão da moderação.",
+        },
+        {
+          question: "Para onde vai o áudio?",
+          answer: "Os trechos vão para a Groq, que transcreve e avalia. Só os impróprios ficam salvos, no banco de dados de quem roda o Eldon.",
+        },
+        {
+          question: "Ele pode errar?",
+          answer: "Pode. Quem transcreve e avalia são modelos de IA, por isso o áudio vai junto para você conferir.",
+        },
+        {
+          question: "As pessoas sabem que ele está ali?",
+          answer: "Ele aparece na lista de participantes, como qualquer bot. Mesmo assim, avise o servidor antes.",
+        },
+        {
+          question: "Ele entende outros idiomas?",
+          answer: "Por enquanto, só português.",
+        },
+      ],
+    },
     closing: {
       title: "O nome vem da colina",
-      text: "Em inglês antigo, “dūn” é colina, e é daí que vem o final de Eldon. Era no alto das colinas que ficava a fogueira de alerta: alguém passava a noite acordado para avisar todo mundo a tempo.",
-      cta: "Ponha o Eldon de vigia",
+      text: "Em inglês antigo, “dūn” é colina, e é daí que vem o final de Eldon. Era no alto das colinas que ficava a fogueira de alerta: alguém passava a noite acordado para que os outros pudessem dormir.",
+      poke: "Cutucar o Eldon",
     },
-    footer: "Moderação de voz para Discord",
+    footer: "Segurança de crianças e moderação de voz no Discord",
     source: "Código no GitHub",
   },
   dashboard: {
@@ -162,7 +276,6 @@ export type Copy = typeof pt;
 
 const en: Copy = {
   common: {
-    dashboard: "Open dashboard",
     login: "Log in with Discord",
     logout: "Sign out",
     invite: "Invite Eldon",
@@ -172,23 +285,79 @@ const en: Copy = {
     brandHome: "Eldon, home page",
   },
   home: {
-    title: "Someone’s keeping watch on the call.",
+    title: "Kids on the call.\nEldon on watch.",
     subtitle:
-      "Eldon joins your Discord voice channel, transcribes what is said and sets aside whatever crossed the line for your moderators, audio included.",
+      "Eldon is an open-source project for child safety and voice moderation on Discord. It listens to the call and sets aside, with the audio, whatever is unsuitable for under-18s.",
+    guide: "Learn to use it on GitHub",
     demo: {
-      label: "Simulated voice channel",
-      channel: "Hangout",
-      listening: "Listening",
-      flagged: "Clip set aside",
+      description:
+        "Simulation: Lia, Theo and Rafa talk in a Discord voice channel with Eldon.AI on the call. Rafa insults someone. Outside of Discord, Eldon transcribes the clip, weighs it and files the insult in the dashboard, with the reason and the audio.",
+      note: "Simulation with made-up people",
       pause: "Pause simulation",
       play: "Resume simulation",
-      redacted: "offensive words",
+      server: "Dragon’s Tavern",
+      channel: "Hangout",
+      textGroup: "Text channels",
+      voiceGroup: "Voice channels",
+      textChannels: ["general", "memes", "find-a-team"],
+      connected: "Voice connected",
+      people: ["Lia", "Theo", "Rafa"],
       lines: [
-        { who: "Lia", text: "One more round? I’ll lead.", flagged: false },
-        { who: "Theo", text: "Hang on, grabbing some water.", flagged: false },
-        { who: "Rafa", text: "get out of this server.", flagged: true },
-        { who: "Lia", text: "Hey, take it easy, Rafa.", flagged: false },
+        { who: 0, text: "One more round? I’ll lead." },
+        { who: 1, text: "Hang on, grabbing some water." },
+        { who: 2, text: "Shut up, you idiot, get off this server.", offensive: "idiot" },
+        { who: 0, text: "Hey, take it easy, Rafa." },
+        { who: 1, text: "I’m back. Did I miss anything?" },
       ],
+      analysis: {
+        title: "Outside of Discord, Eldon gets to work",
+        idle: "Waiting for someone to speak",
+        transcript: "Transcript",
+        verdict: "Verdict",
+        fine: "Within the line. Not saved.",
+        flagged: "Over the line. Off to the dashboard.",
+      },
+      report: {
+        title: "Eldon dashboard",
+        when: "now",
+        reason: "Direct insult aimed at another participant.",
+      },
+    },
+    people: {
+      title: "Made to protect whoever is listening",
+      groups: [
+        {
+          name: "Child safety",
+          text: "On gaming servers, kids and adults share the same voice channel. So Eldon weighs every sentence with the same question: is this unsuitable for under-18s?",
+        },
+        {
+          name: "Voice moderation in general",
+          text: "It also works for communities, tournaments and groups of friends. Moderators get the clip ready to play, without spending the night on the call.",
+        },
+      ],
+      stream: {
+        title: "What lights the beacon",
+        categories: ["Insults", "Swearing", "Hate speech", "Threats", "Sexual content", "Drugs"],
+        description:
+          "Animation: sentences spoken on a call pass under the beacon. Unsuitable ones turn orange, with the reason; the others move on without being saved.",
+        note: "Example sentences",
+        pause: "Pause sentences",
+        play: "Resume sentences",
+        phrases: [
+          { text: "Nice one, team, we won!" },
+          { text: "Shut up, you piece of trash.", flag: "Insult" },
+          { text: "Anyone got a spare potion?" },
+          { text: "I have a maths test tomorrow." },
+          { text: "I’ll find you on the street.", flag: "Threat" },
+          { text: "Kill the boss from the left!" },
+          { text: "My mum’s calling, be right back." },
+          { text: "What a shit match.", flag: "Swearing" },
+          { text: "Who’s picking the next map?" },
+          { text: "Shoot, shoot, he’s almost dead!" },
+          { text: "I’ve got a joint here, want some?", flag: "Drugs" },
+          { text: "Tournament’s on Thursday." },
+        ],
+      },
     },
     trail: {
       title: "The path of a sentence",
@@ -220,29 +389,75 @@ const en: Copy = {
         "The reason given by the model",
         "The original audio, to hear before acting",
       ],
-      sample: {
-        user: "Rafa",
-        channel: "Hangout",
-        text: "Cala a boca, seu otário, sai do servidor.",
-        reason: "Direct insult aimed at another participant.",
-      },
+      typing: (name) => `${name} is typing...`,
+      chat: [
+        { who: 0, text: "Rafa insulted me on the call." },
+        { who: 2, text: "No I didn’t." },
+        { who: 1, text: "Missed it, I was getting water." },
+      ],
+    },
+    night: {
+      title: "Five hours of voice chat, three clips saved",
+      text: "The rest is conversation, and conversation isn’t kept. When a sentence is within the line, neither its audio nor its transcript goes to the database.",
+      switchLabel: "What to show from the night",
+      everything: "All that was said",
+      saved: "What was saved",
+      hours: ["8pm", "9pm", "10pm", "11pm", "12am", "1am"],
+      note: "Example night",
+      clips: [
+        { when: "21:45", user: "Nando", text: "Joga direito, seu idiota.", reason: "Insult aimed at another player." },
+        { when: "23:06", user: "Duda", text: "Que merda de time é esse?", reason: "Swearing." },
+        { when: "00:32", user: "Rafa", text: "Vou te achar na rua, otário.", reason: "Threat and direct insult." },
+      ],
     },
     setup: {
-      title: "On watch in three steps",
+      title: "Eldon runs on your machine",
+      text: "There’s nothing to sign up for: you download the code and run your own Eldon. The guide on GitHub walks through every step, from the keys to the first !start.",
       steps: [
-        { name: "Invite", text: "Add Eldon to a server you manage." },
-        { name: "Pick the channel", text: "In the dashboard, tell it which voice channel to watch." },
-        { name: "Call it in", text: "Type the command in any text channel and it joins the call." },
+        { name: "Get the code", text: "The bot, the API and the dashboard live in one repository." },
+        { name: "Set it up", text: "One command prepares everything and tells you which Discord and Groq keys are missing." },
+        { name: "Call it in", text: "Start Eldon, pick the voice channel in the dashboard and type !start on Discord." },
       ],
+      missing: "Falta preencher no .env:",
+      running: "Dashboard open at http://localhost:5173",
       chatUser: "You",
       chatReply: "Entrei no canal de voz Hangout.",
     },
+    questions: {
+      title: "Before you use it",
+      items: [
+        {
+          question: "Does it replace having an adult around?",
+          answer: "No. Eldon helps whoever runs the server know what happened, but it can miss things. Kids on a call still need an adult nearby.",
+        },
+        {
+          question: "Does Eldon mute or kick anyone?",
+          answer: "No. It sets the clip aside and shows it in the dashboard. What happens next is up to your moderators.",
+        },
+        {
+          question: "Where does the audio go?",
+          answer: "Clips go to Groq, which transcribes and weighs them. Only the unsuitable ones are saved, in the database of whoever runs Eldon.",
+        },
+        {
+          question: "Can it get things wrong?",
+          answer: "Yes. AI models do the transcribing and the weighing, so the audio comes along for you to check.",
+        },
+        {
+          question: "Do people know it’s there?",
+          answer: "It shows up in the participant list like any bot. Even so, tell your server beforehand.",
+        },
+        {
+          question: "Does it understand other languages?",
+          answer: "Only Portuguese for now.",
+        },
+      ],
+    },
     closing: {
       title: "The name comes from the hill",
-      text: "In Old English, “dūn” means hill, and that’s where the end of Eldon comes from. Hilltops were where the warning fire stood: someone stayed up all night so everyone else would know in time.",
-      cta: "Put Eldon on watch",
+      text: "In Old English, “dūn” means hill, and that’s where the end of Eldon comes from. Hilltops were where the warning fire stood: someone stayed up all night so that everyone else could sleep.",
+      poke: "Poke Eldon",
     },
-    footer: "Voice moderation for Discord",
+    footer: "Child safety and voice moderation on Discord",
     source: "Source on GitHub",
   },
   dashboard: {

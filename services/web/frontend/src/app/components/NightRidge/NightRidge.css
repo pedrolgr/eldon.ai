@@ -1,0 +1,111 @@
+.night { overflow: hidden; background: var(--tide); }
+
+.night-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 72px;
+  align-items: end;
+  padding-block: 104px 0;
+}
+
+.night-head h2 { font-size: clamp(2.125rem, 4vw, 3.25rem); }
+.night-intro { display: grid; justify-items: start; gap: 24px; }
+.night-intro p { font-size: 1.125rem; }
+
+.night-switch { display: flex; padding: 4px; border-radius: 14px; background: var(--night-900); }
+
+.night-switch button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.night-switch button:hover { color: var(--text); }
+.night-switch button[aria-pressed='true'] { background: var(--beacon); color: var(--ink); }
+
+/* The call as a range of hills */
+.night-ridge {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1px, 0.25vw, 5px);
+  height: 380px;
+  margin-top: 24px;
+}
+
+.night-ridge i {
+  flex: 1;
+  height: calc(var(--height) * 300px);
+  border-radius: 99px 99px 0 0;
+  background: var(--night-900);
+  transform-origin: 50% 100%;
+  transition: transform 700ms cubic-bezier(0.5, 0, 0.2, 1);
+  transition-delay: calc(var(--bar) * 7ms);
+}
+
+.night-ridge i.is-flagged { background: var(--ember); }
+.night.is-waiting .night-ridge i,
+.shows-saved .night-ridge i:not(.is-flagged) { transform: scaleY(0.02); }
+
+.night-ridge button {
+  position: absolute;
+  bottom: calc(var(--height) * 300px + 10px);
+  left: calc(var(--at) * 100%);
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--night-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+  translate: -50% 0;
+  transition: bottom 700ms cubic-bezier(0.5, 0, 0.2, 1), opacity 400ms 900ms ease;
+}
+
+.is-waiting .night-ridge button { opacity: 0; }
+
+.night-ridge button:hover { background: var(--night-600); }
+.night-ridge button[aria-pressed='true'] { background: var(--ember); color: var(--ink); }
+
+.night-ground { padding-bottom: 88px; background: var(--night-900); }
+
+.night-hours {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 14px 40px;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.night-clip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 72px; align-items: end; }
+.night-clip .record { max-width: 620px; animation: night-clip-in 300ms ease-out; }
+.night-clip .record-text { font-size: 1.75rem; font-weight: 500; line-height: 1.3; }
+.night-clip .record-when { width: auto; margin-left: 0; }
+.night-note { color: var(--text-muted); font-size: 0.9375rem; }
+
+@keyframes night-clip-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 960px) {
+  .night-head { grid-template-columns: minmax(0, 1fr); padding-top: 72px; }
+  .night-switch button { padding: 0 10px; font-size: 0.9375rem; white-space: nowrap; }
+  .night-ridge { height: 290px; }
+  .night-ridge i { height: calc(var(--height) * 210px); }
+  .night-ridge button { bottom: calc(var(--height) * 210px + 10px); }
+  .night-ground { padding-bottom: 64px; }
+  .night-clip { grid-template-columns: minmax(0, 1fr); }
+  .night-clip .record { min-height: 150px; align-content: start; }
+  .night-clip .record-text { font-size: 1.5rem; }
+}
