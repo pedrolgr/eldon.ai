@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> ·
-  <b>Português</b> ·
-  <a href="README.es.md">Español</a>
+  <a href="README.md">🇺🇸 English</a> ·
+  <b>🇧🇷 Português</b> ·
+  <a href="README.es.md">🇪🇸 Español</a>
 </p>
 
 <p align="center">
