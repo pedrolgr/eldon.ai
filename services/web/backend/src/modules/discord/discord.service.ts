@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 
 const MANAGE_GUILD = 0x20n;
+const ADMINISTRATOR = 0x8n;
 const CACHE_MS = 60_000;
 
 interface DiscordGuild {
@@ -20,6 +21,8 @@ export interface ManagedServer {
   name: string;
   owner: boolean;
   icon_url: string | null;
+  /** Permissões da pessoa logada; o dono sempre aparece como administrador. */
+  permissions: string;
 }
 
 @Injectable()
@@ -62,13 +65,14 @@ export class DiscordService {
         ({ owner, permissions }) =>
           owner || (BigInt(permissions) & MANAGE_GUILD) !== 0n,
       )
-      .map(({ id, name, owner, icon }) => ({
+      .map(({ id, name, owner, icon, permissions }) => ({
         id,
         name,
         owner,
         icon_url: icon
           ? `https://cdn.discordapp.com/icons/${id}/${icon}.png?size=1024`
           : null,
+        permissions: owner ? String(ADMINISTRATOR) : permissions,
       }));
   }
 }

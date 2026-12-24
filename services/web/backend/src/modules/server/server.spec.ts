@@ -8,7 +8,10 @@ import { ModerationService } from './moderation.service';
 import { DiscordModule } from '../discord/discord.module';
 import { AuthModule } from '../auth/auth.module';
 import { JWTService } from '../auth/jwt.service';
+import { BotLink } from './bot-link.service';
 import { BotController } from './bot.controller';
+import { PunishmentService } from './punishment.service';
+import { RulesService } from './rules.service';
 import { ServerController } from './server.controller';
 import { ServerService } from './server.service';
 
@@ -23,14 +26,40 @@ describe('Server API', () => {
   let fetchMock: jest.SpyInstance;
   let session: string;
   const prisma = {
-    server: { findMany: jest.fn(), upsert: jest.fn() },
+    server: { findMany: jest.fn(), findUnique: jest.fn(), upsert: jest.fn() },
     serverChannel: { findFirst: jest.fn() },
-    flaggedMessage: { create: jest.fn(), findFirst: jest.fn() },
+    flaggedMessage: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      updateMany: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
+    },
+    moderationRules: { upsert: jest.fn() },
+    punishment: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn(),
+    $executeRaw: jest.fn(),
   };
 
   beforeEach(async () => {
     jest.resetAllMocks();
     fetchMock = jest.spyOn(global, 'fetch');
+    prisma.$transaction.mockImplementation((task: (tx: unknown) => unknown) =>
+      task(prisma),
+    );
+    prisma.server.upsert.mockResolvedValue({
+      id: 'db1',
+      moderationRules: null,
+    });
+    prisma.flaggedMessage.create.mockResolvedValue({ id: 'm1' });
     process.env.JWT_SECRET = 'segredo';
     process.env.BOT_API_KEY = 'chave-do-bot';
     process.env.CLIENT_ID = '42';
@@ -43,6 +72,9 @@ describe('Server API', () => {
       providers: [
         ServerService,
         ModerationService,
+        RulesService,
+        PunishmentService,
+        BotLink,
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -88,16 +120,14 @@ describe('Server API', () => {
   it('não toca no banco quando a fala é adequada', async () => {
     fetchMock
       .mockResolvedValueOnce(json({ text: ' Bom dia ' }))
-      .mockResolvedValueOnce(
-        llmAnswer({ isInappropriate: false, reason: null }),
-      );
+      .mockResolvedValueOnce(llmAnswer({ category: 'NONE', reason: null }));
 
     const response = await sendAudio();
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
       transcription: 'Bom dia',
-      isInappropriate: false,
+      category: null,
       reason: null,
     });
     expect(prisma.flaggedMessage.create).not.toHaveBeenCalled();
@@ -108,13 +138,13 @@ describe('Server API', () => {
     fetchMock
       .mockResolvedValueOnce(json({ text: 'frase imprópria' }))
       .mockResolvedValueOnce(
-        llmAnswer({ isInappropriate: true, reason: 'ofensa' }),
+        llmAnswer({ category: 'INSULT', reason: 'ofensa' }),
       );
 
     const response = await sendAudio();
 
     expect(response.body).toMatchObject({
-      isInappropriate: true,
+      category: 'INSULT',
       reason: 'ofensa',
     });
     const [[{ data }]] = prisma.flaggedMessage.create.mock.calls as [
@@ -125,8 +155,12 @@ describe('Server API', () => {
       discordUsername: 'Ana',
       originalText: 'frase imprópria',
       reason: 'ofensa',
+      category: 'INSULT',
+      offenseNumber: null,
     });
     expect(Buffer.from(data.audio as Uint8Array).toString()).toBe('OggS-audio');
+    // Sem regras configuradas o Eldon só registra.
+    expect(prisma.punishment.create).not.toHaveBeenCalled();
   });
 
   it('não chama a LLM quando a transcrição é vazia', async () => {
@@ -246,7 +280,7 @@ describe('Server API', () => {
       .expect(302);
 
     expect(headers.location).toBe(
-      'https://discord.com/oauth2/authorize?client_id=42&scope=bot&permissions=1117184&guild_id=s1',
+      'https://discord.com/oauth2/authorize?client_id=42&scope=bot+applications.commands&permissions=1099533716486&guild_id=s1',
     );
   });
 
@@ -292,5 +326,301 @@ describe('Server API', () => {
       .send({ name: 'Meu servidor', discordChannelId: 'x' })
       .expect(400);
     expect(prisma.server.upsert).not.toHaveBeenCalled();
+  });
+
+  describe('punições', () => {
+    const SECONDS = 1000;
+    const RULES = {
+      mode: 'PUNISH',
+      steps: [
+        { action: 'ALERT', durationSeconds: null },
+        { action: 'VOICE_MUTE', durationSeconds: 420 },
+        { action: 'KICK', durationSeconds: null },
+      ],
+      categories: ['INSULT'],
+      exemptRoleIds: ['r-mod'],
+      resetAfterDays: 30,
+      countSince: new Date(0),
+      notifyInCall: true,
+      notifyInDm: false,
+      logChannelId: null,
+    };
+    const withContext = (punishment: object) => ({
+      id: 'p1',
+      status: 'PENDING',
+      durationSeconds: null,
+      expiresAt: null,
+      ...punishment,
+      flaggedMessage: {
+        discordUserId: 'u1',
+        offenseNumber: 1,
+        server: { discordServerId: 's1', moderationRules: RULES },
+      },
+    });
+
+    /** Ocorrências anteriores da pessoa, em milissegundos atrás. */
+    const insult = async (
+      agesMs: number[],
+      { rules = {}, category = 'INSULT', fields = {} } = {},
+    ) => {
+      prisma.server.upsert.mockResolvedValue({
+        id: 'db1',
+        moderationRules: { ...RULES, ...rules },
+      });
+      prisma.flaggedMessage.findMany.mockResolvedValue(
+        agesMs.map((age) => ({ createdAt: new Date(Date.now() - age) })),
+      );
+      prisma.punishment.create.mockImplementation(
+        ({ data }: { data: object }) => withContext(data),
+      );
+      fetchMock
+        .mockResolvedValueOnce(json({ text: 'seu isso e aquilo' }))
+        .mockResolvedValueOnce(llmAnswer({ category, reason: 'ofensa' }));
+
+      await sendAudio().field(fields).expect(201);
+
+      const message = prisma.flaggedMessage.create.mock.calls[0] as [
+        { data: { offenseNumber: number | null } },
+      ];
+      const punishment = prisma.punishment.create.mock.calls[0] as
+        | [{ data: object }]
+        | undefined;
+      return {
+        offenseNumber: message[0].data.offenseNumber,
+        punishment: punishment?.[0].data,
+      };
+    };
+
+    const connectBot = () => {
+      const received: { data: object }[] = [];
+      prisma.punishment.findMany.mockResolvedValueOnce([]);
+      const subscription = app
+        .get(PunishmentService)
+        .connectBot()
+        .subscribe((event) => received.push(event as { data: object }));
+      return { received, disconnect: () => subscription.unsubscribe() };
+    };
+
+    it('sobe um degrau a cada ocorrência e avisa o bot na hora', async () => {
+      const bot = connectBot();
+
+      const { offenseNumber, punishment } = await insult([60 * SECONDS]);
+      bot.disconnect();
+
+      expect(offenseNumber).toBe(2);
+      expect(punishment).toEqual({
+        flaggedMessageId: 'm1',
+        automatic: true,
+        action: 'VOICE_MUTE',
+        durationSeconds: 420,
+      });
+      expect(bot.received).toHaveLength(1);
+      expect(bot.received[0].data).toMatchObject({
+        id: 'p1',
+        action: 'VOICE_MUTE',
+        durationSeconds: 420,
+        discordServerId: 's1',
+        discordUserId: 'u1',
+      });
+    });
+
+    it('conta uma discussão em vários áudios como uma ocorrência', async () => {
+      expect(await insult([10 * SECONDS])).toEqual({
+        offenseNumber: null,
+        punishment: undefined,
+      });
+    });
+
+    it.each([
+      ['a categoria está desligada', { category: 'PROFANITY' }],
+      ['a pessoa tem um cargo isento', { fields: { roleIds: 'r1,r-mod' } }],
+      ['é dono ou administrador', { fields: { isProtected: 'true' } }],
+      ['o modo é só registrar', { rules: { mode: 'LOG' } }],
+    ])('registra sem punir quando %s', async (_, options) => {
+      const { punishment } = await insult([], options);
+
+      expect(punishment).toBeUndefined();
+      expect(prisma.flaggedMessage.create).toHaveBeenCalled();
+    });
+
+    it('só alerta no modo de alertar, sem subir a escada', async () => {
+      const { punishment } = await insult([60 * SECONDS, 90 * SECONDS], {
+        rules: { mode: 'ALERT' },
+      });
+
+      expect(punishment).toMatchObject({
+        action: 'ALERT',
+        durationSeconds: null,
+      });
+    });
+
+    it('pula a expulsão quando a última punição já foi uma', async () => {
+      prisma.punishment.findFirst.mockResolvedValue({ action: 'KICK' });
+
+      const { punishment } = await insult([60 * SECONDS, 90 * SECONDS]);
+
+      expect(punishment).toMatchObject({ action: 'ALERT' });
+    });
+
+    const punish = (server: string, body: object) =>
+      request(app.getHttpServer())
+        .post(`/server/${server}/flagged-messages/m1/punishments`)
+        .set('Cookie', session)
+        .send(body);
+
+    it('pune pelo painel e devolve o resultado informado pelo bot', async () => {
+      mockGuilds();
+      prisma.flaggedMessage.findFirst.mockResolvedValue({
+        serverId: 'db1',
+        discordUserId: 'u1',
+      });
+      prisma.punishment.create.mockImplementation(
+        ({ data }: { data: object }) => withContext(data),
+      );
+      prisma.punishment.findUnique.mockResolvedValue({
+        ...withContext({ action: 'TIMEOUT', durationSeconds: 5400 }),
+        appliedAt: null,
+      });
+      prisma.punishment.findUniqueOrThrow.mockResolvedValue({ id: 'p1' });
+      const punishments = app.get(PunishmentService);
+      const at = new Date('2026-01-01T12:00:00Z');
+      prisma.punishment.findMany.mockResolvedValueOnce([]);
+      const bot = punishments.connectBot().subscribe(() => {
+        void punishments.report('p1', { status: 'APPLIED', at });
+      });
+
+      await punish('s1', { action: 'TIMEOUT', durationSeconds: 5400 })
+        .expect(201)
+        .expect({ id: 'p1' });
+      bot.unsubscribe();
+
+      expect(prisma.punishment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            flaggedMessageId: 'm1',
+            automatic: false,
+            action: 'TIMEOUT',
+            durationSeconds: 5400,
+          },
+        }),
+      );
+      expect(prisma.punishment.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: {
+          status: 'APPLIED',
+          failure: null,
+          appliedAt: at,
+          expiresAt: new Date('2026-01-01T13:30:00Z'),
+        },
+      });
+    });
+
+    it('recusa punição manual inválida antes de gravar', async () => {
+      mockGuilds();
+      prisma.flaggedMessage.findFirst.mockResolvedValue({
+        serverId: 'db1',
+        discordUserId: 'u1',
+      });
+
+      // Gerencia s2, mas não tem permissão de expulsar no Discord.
+      await punish('s2', { action: 'KICK' }).expect(403);
+      await punish('s1', { action: 'VOICE_MUTE' }).expect(400);
+      await punish('s1', { action: 'EXPLODE' }).expect(400);
+      await punish('s3', { action: 'KICK' }).expect(403);
+      // Bot desligado.
+      await punish('s1', { action: 'KICK' }).expect(503);
+      prisma.punishment.findFirst.mockResolvedValue({ action: 'KICK' });
+      await punish('s1', { action: 'KICK' }).expect(409);
+
+      expect(prisma.punishment.create).not.toHaveBeenCalled();
+    });
+
+    it('só desfaz o que ainda vale', async () => {
+      mockGuilds();
+      const undo = () =>
+        request(app.getHttpServer())
+          .post('/server/s1/punishments/p1/undo')
+          .set('Cookie', session);
+
+      prisma.punishment.findFirst.mockResolvedValue(null);
+      await undo().expect(404);
+
+      prisma.punishment.findFirst.mockResolvedValue({ action: 'BAN' });
+      prisma.punishment.updateMany.mockResolvedValue({ count: 0 });
+      await undo().expect(409);
+
+      prisma.punishment.updateMany.mockResolvedValue({ count: 1 });
+      prisma.punishment.findUniqueOrThrow.mockResolvedValue(
+        withContext({ action: 'BAN', status: 'REVERTING' }),
+      );
+      await undo().expect(201);
+    });
+
+    const saveRules = (server: string, rules: object) =>
+      request(app.getHttpServer())
+        .put(`/server/${server}/rules`)
+        .set('Cookie', session)
+        .send({
+          ...RULES,
+          countSince: undefined,
+          steps: [{ action: 'ALERT' }, { action: 'KICK' }],
+          ...rules,
+        });
+
+    it('salva as regras e reinicia a contagem quando o modo muda', async () => {
+      mockGuilds();
+
+      await saveRules('s1', {}).expect(200);
+
+      expect(prisma.moderationRules.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            mode: 'PUNISH',
+            steps: [
+              { action: 'ALERT', durationSeconds: null },
+              { action: 'KICK', durationSeconds: null },
+            ],
+            countSince: expect.any(Date) as Date,
+          }) as object,
+        }),
+      );
+    });
+
+    it('recusa regras inválidas ou além do poder de quem configura', async () => {
+      mockGuilds();
+
+      await saveRules('s1', { steps: [{ action: 'KICK' }] }).expect(400);
+      await saveRules('s1', { steps: [] }).expect(400);
+      await saveRules('s1', { categories: [] }).expect(400);
+      await saveRules('s1', { categories: ['OUTRA'] }).expect(400);
+      await saveRules('s1', { resetAfterDays: 0 }).expect(400);
+      await saveRules('s1', { notifyInCall: false }).expect(400);
+      await saveRules('s2', {}).expect(403);
+      // Canal que não existe no servidor.
+      await saveRules('s1', { logChannelId: 'x' }).expect(400);
+
+      expect(prisma.moderationRules.upsert).not.toHaveBeenCalled();
+    });
+
+    it('diz o que a pessoa e o bot podem fazer', async () => {
+      mockGuilds();
+      prisma.server.findUnique.mockResolvedValue({
+        roles: [{ id: 'r1', name: 'Moderação' }],
+        botPermissions: '2',
+        moderationRules: null,
+      });
+
+      const response = await request(app.getHttpServer())
+        .get('/server/s2/rules')
+        .set('Cookie', session)
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        rules: { mode: 'LOG' },
+        roles: [{ id: 'r1', name: 'Moderação' }],
+        allowedActions: ['ALERT'],
+        botActions: ['ALERT', 'KICK'],
+      });
+    });
   });
 });

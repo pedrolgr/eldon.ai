@@ -4,21 +4,32 @@ import {
   Get,
   Param,
   Patch,
+  Post,
+  Put,
   Req,
   Res,
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { SetFalsePositiveDto } from './dto/set-false-positive.dto';
+import { StepDto } from './dto/step.dto';
+import { UpdateRulesDto } from './dto/update-rules.dto';
 import { UpdateServerSettingsDto } from './dto/update-server-settings.dto';
 import { ManagerGuard, type ManagerRequest } from './manager.guard';
+import { PunishmentService } from './punishment.service';
+import { RulesService } from './rules.service';
 import { ServerService } from './server.service';
 
 /** Rotas do painel. */
 @Controller('server')
 @UseGuards(ManagerGuard)
 export class ServerController {
-  constructor(private readonly serverService: ServerService) {}
+  constructor(
+    private readonly serverService: ServerService,
+    private readonly rulesService: RulesService,
+    private readonly punishmentService: PunishmentService,
+  ) {}
 
   @Get()
   findManaged(@Req() req: ManagerRequest) {
@@ -75,5 +86,51 @@ export class ServerController {
     @Body() dto: UpdateServerSettingsDto,
   ) {
     return this.serverService.updateSettings(discordServerId, dto);
+  }
+
+  @Get(':discordServerId/rules')
+  findRules(@Req() { managedServer }: ManagerRequest) {
+    return this.rulesService.find(managedServer);
+  }
+
+  @Put(':discordServerId/rules')
+  updateRules(
+    @Req() { managedServer }: ManagerRequest,
+    @Body() dto: UpdateRulesDto,
+  ) {
+    return this.rulesService.update(managedServer, dto);
+  }
+
+  @Patch(':discordServerId/flagged-messages/:id')
+  setFalsePositive(
+    @Req() { managedServer }: ManagerRequest,
+    @Param('id') id: string,
+    @Body() { falsePositive }: SetFalsePositiveDto,
+  ) {
+    return this.punishmentService.setFalsePositive(
+      managedServer,
+      id,
+      falsePositive,
+    );
+  }
+
+  @Post(':discordServerId/flagged-messages/:id/punishments')
+  punish(
+    @Req() { managedServer }: ManagerRequest,
+    @Param('id') id: string,
+    @Body() { action, durationSeconds = null }: StepDto,
+  ) {
+    return this.punishmentService.punish(managedServer, id, {
+      action,
+      durationSeconds,
+    });
+  }
+
+  @Post(':discordServerId/punishments/:id/undo')
+  undoPunishment(
+    @Req() { managedServer }: ManagerRequest,
+    @Param('id') id: string,
+  ) {
+    return this.punishmentService.undo(managedServer, id);
   }
 }

@@ -11,6 +11,8 @@ import { DiscordService, ManagedServer } from '../discord/discord.service';
 
 export interface ManagerRequest extends Request {
   managedServers: ManagedServer[];
+  /** O servidor da rota, quando ela é de um servidor. */
+  managedServer: ManagedServer;
 }
 
 /** Exige login e, em rotas de um servidor, que a pessoa o gerencie no Discord. */
@@ -32,12 +34,13 @@ export class ManagerGuard implements CanActivate {
       await this.discordService.findManagedServers(accessToken);
 
     const { discordServerId } = req.params;
-    if (
-      discordServerId &&
-      !req.managedServers.some(({ id }) => id === discordServerId)
-    ) {
+    if (!discordServerId) return true;
+
+    const managed = req.managedServers.find(({ id }) => id === discordServerId);
+    if (!managed) {
       throw new ForbiddenException('Você não gerencia este servidor.');
     }
+    req.managedServer = managed;
     return true;
   }
 }

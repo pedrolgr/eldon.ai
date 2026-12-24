@@ -6,6 +6,51 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ModerationMode {
+  LOG
+  ALERT
+  PUNISH
+}
+
+enum OffenseCategory {
+  PROFANITY
+  INSULT
+  HATE
+  THREAT
+  SEXUAL
+  DRUGS
+}
+
+enum PunishmentAction {
+  ALERT
+  VOICE_MUTE
+  VOICE_DISCONNECT
+  TIMEOUT
+  KICK
+  TEMP_BAN
+  BAN
+}
+
+enum PunishmentStatus {
+  PENDING
+  APPLIED
+  FAILED
+  REVERTING
+  REVERTED
+  EXPIRED
+}
+
+enum PunishmentFailure {
+  NOT_IN_SERVER
+  NOT_IN_VOICE
+  MISSING_PERMISSION
+  ROLE_TOO_HIGH
+  ALREADY_PUNISHED
+  NOT_DELIVERED
+  BOT_OFFLINE
+  DISCORD_ERROR
+}
+
 model User {
   id               String           @id @default(uuid())
   discordId        String           @unique @map("discord_id")
@@ -28,9 +73,14 @@ model Server {
   discordChannelName String?          @map("discord_channel_name")
   botActive          Boolean          @default(false) @map("bot_active")
   botAddedAt         DateTime?        @map("bot_added_at")
+  /// Permissões do bot neste servidor, no formato numérico do Discord.
+  botPermissions     String?          @map("bot_permissions")
+  /// Cargos do servidor: [{ id, name }].
+  roles              Json             @default("[]")
   updatedAt          DateTime         @updatedAt @map("updated_at")
   flaggedMessages    FlaggedMessage[]
   channels           ServerChannel[]
+  moderationRules    ModerationRules?
 
   @@map("servers")
 }
@@ -51,24 +101,71 @@ model ServerChannel {
   @@map("server_channels")
 }
 
+model ModerationRules {
+  serverId       String            @id @map("server_id")
+  mode           ModerationMode    @default(LOG)
+  /// Escada de punições: [{ action, durationSeconds }].
+  steps          Json              @default("[]")
+  categories     OffenseCategory[]
+  exemptRoleIds  String[]          @map("exempt_role_ids")
+  /// Dias até a contagem zerar; nulo = nunca zera.
+  resetAfterDays Int?              @map("reset_after_days")
+  /// A contagem recomeça quando o modo muda.
+  countSince     DateTime          @default(now()) @map("count_since")
+  notifyInCall   Boolean           @default(true) @map("notify_in_call")
+  notifyInDm     Boolean           @default(true) @map("notify_in_dm")
+  logChannelId   String?           @map("log_channel_id")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+  server         Server            @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@map("moderation_rules")
+}
+
 model FlaggedMessage {
-  id               String    @id @default(uuid())
-  serverId         String    @map("server_id")
-  discordUserId    String    @map("discord_user_id")
-  discordUsername  String    @map("discord_username")
-  discordChannelId String    @map("discord_channel_id")
-  originalText     String    @map("original_text")
-  audio            Bytes     @map("audio_mp3")
+  id               String           @id @default(uuid())
+  serverId         String           @map("server_id")
+  discordUserId    String           @map("discord_user_id")
+  discordUsername  String           @map("discord_username")
+  discordChannelId String           @map("discord_channel_id")
+  originalText     String           @map("original_text")
+  audio            Bytes            @map("audio_mp3")
   reason           String?
-  reviewed         Boolean   @default(false)
-  reviewedById     String?   @map("reviewed_by_id")
-  reviewedAt       DateTime? @map("reviewed_at")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  server           Server    @relation(fields: [serverId], references: [id], onDelete: Cascade)
-  reviewedBy       User?     @relation("ReviewedBy", fields: [reviewedById], references: [id])
+  category         OffenseCategory?
+  /// Qual ocorrência da pessoa é esta; nulo quando não entrou na contagem.
+  offenseNumber    Int?             @map("offense_number")
+  /// Marcada como engano: sai da contagem.
+  falsePositive    Boolean          @default(false) @map("false_positive")
+  reviewed         Boolean          @default(false)
+  reviewedById     String?          @map("reviewed_by_id")
+  reviewedAt       DateTime?        @map("reviewed_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  server           Server           @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  reviewedBy       User?            @relation("ReviewedBy", fields: [reviewedById], references: [id])
+  punishments      Punishment[]
 
   @@index([serverId])
+  @@index([serverId, discordUserId, createdAt])
   @@index([createdAt])
   @@index([reviewed])
   @@map("flagged_messages")
+}
+
+model Punishment {
+  id               String             @id @default(uuid())
+  flaggedMessageId String             @map("flagged_message_id")
+  action           PunishmentAction
+  durationSeconds  Int?               @map("duration_seconds")
+  /// Falso quando alguém escolheu a punição pelo painel.
+  automatic        Boolean
+  status           PunishmentStatus   @default(PENDING)
+  failure          PunishmentFailure?
+  createdAt        DateTime           @default(now()) @map("created_at")
+  appliedAt        DateTime?          @map("applied_at")
+  expiresAt        DateTime?          @map("expires_at")
+  endedAt          DateTime?          @map("ended_at")
+  flaggedMessage   FlaggedMessage     @relation(fields: [flaggedMessageId], references: [id], onDelete: Cascade)
+
+  @@index([flaggedMessageId])
+  @@index([status])
+  @@map("punishments")
 }

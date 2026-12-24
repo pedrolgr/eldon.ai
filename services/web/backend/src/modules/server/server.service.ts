@@ -8,9 +8,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { ManagedServer } from '../discord/discord.service';
 import { CreateServerDto } from './dto/create-server.dto';
 import { OrchestrateAudioDto } from './dto/orchestrate-audio.dto';
-import { SyncServerChannelsDto } from './dto/sync-server-channels.dto';
+import { SyncServerDto } from './dto/sync-server.dto';
 import { UpdateServerSettingsDto } from './dto/update-server-settings.dto';
+import { ChannelType } from './channel-type';
 import { ModerationService } from './moderation.service';
+import { PunishmentService } from './punishment.service';
 
 @Injectable()
 export class ServerService {
@@ -19,6 +21,7 @@ export class ServerService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly moderation: ModerationService,
+    private readonly punishments: PunishmentService,
   ) {}
 
   create({ discordServerId, name, botAddedAt }: CreateServerDto) {
@@ -54,15 +57,24 @@ export class ServerService {
     });
   }
 
-  async syncChannels({
+  /** Guarda o que o painel oferece: canais, cargos e o que o bot pode fazer. */
+  async sync({
     discordServerId,
     name,
     channels,
-  }: SyncServerChannelsDto) {
+    roles,
+    botPermissions,
+  }: SyncServerDto) {
+    const data = {
+      name,
+      botActive: true,
+      botPermissions,
+      roles: roles.map(({ id, name }) => ({ id, name })),
+    };
     const { id: serverId } = await this.prisma.server.upsert({
       where: { discordServerId },
-      update: { name, botActive: true },
-      create: { discordServerId, name, botActive: true },
+      update: data,
+      create: { discordServerId, ...data },
     });
 
     await this.prisma.$transaction([
@@ -96,28 +108,8 @@ export class ServerService {
     );
 
     // O banco só é acessado quando há algo a registrar.
-    if (decision.isInappropriate) {
-      const { discordServerId, ...message } = dto;
-
-      await this.prisma.flaggedMessage.create({
-        data: {
-          ...message,
-          originalText: transcription,
-          reason: decision.reason,
-          audio: new Uint8Array(audio),
-          server: {
-            connectOrCreate: {
-              where: { discordServerId },
-              create: {
-                discordServerId,
-                name: `Servidor ${discordServerId}`,
-                botActive: true,
-              },
-            },
-          },
-        },
-        select: { id: true },
-      });
+    if (decision.category) {
+      await this.punishments.recordOffense(dto, decision, transcription, audio);
     }
 
     return { transcription, ...decision };
@@ -145,6 +137,7 @@ export class ServerService {
       where: { server: { discordServerId } },
       orderBy: { createdAt: 'desc' },
       omit: { audio: true, serverId: true, reviewedById: true },
+      include: { punishments: { orderBy: { createdAt: 'asc' } } },
     });
   }
 
@@ -177,7 +170,11 @@ export class ServerService {
 
     if (discordChannelId) {
       const channel = await this.prisma.serverChannel.findFirst({
-        where: { discordChannelId, server: { discordServerId } },
+        where: {
+          discordChannelId,
+          type: { in: [ChannelType.VOICE, ChannelType.STAGE] },
+          server: { discordServerId },
+        },
       });
 
       if (!channel) {
