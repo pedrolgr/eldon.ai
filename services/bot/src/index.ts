@@ -1,19 +1,45 @@
 import { config } from 'dotenv';
 import { entersState, getVoiceConnection, joinVoiceChannel, VoiceConnectionStatus } from '@discordjs/voice';
-import { ChannelType, Client, Events, GatewayIntentBits, type Guild } from 'discord.js';
+import {
+    ChannelType,
+    Client,
+    Events,
+    GatewayIntentBits,
+    InteractionContextType,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+    type Guild,
+    type GuildBasedChannel,
+} from 'discord.js';
 import {
     deactivateServers,
     getActiveServerIds,
     getServerSettings,
+    listenPunishments,
     registerServer,
-    syncChannels,
+    reportPunishment,
+    syncServer,
     waitForBackend,
 } from './backend.js';
+import { createPunisher } from './punisher.js';
 import { recordVoice } from './voiceRecorder.js';
 
 config({ path: new URL('../../../.env', import.meta.url), quiet: true });
 
 const START_COMMAND = '!start';
+
+const ELDON_COMMAND = new SlashCommandBuilder()
+    .setName('eldon')
+    .setDescription('Controla o Eldon neste servidor')
+    .setContexts(InteractionContextType.Guild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addSubcommand((command) =>
+        command.setName('entrar').setDescription('Entra no canal de voz escolhido no painel'),
+    )
+    .addSubcommand((command) => command.setName('sair').setDescription('Sai do canal de voz'));
+
+/** Arrastar um cargo ou canal gera vários eventos seguidos. */
+const SYNC_DELAY_MS = 1000;
 
 const client = new Client({
     intents: [
@@ -24,13 +50,50 @@ const client = new Client({
     ],
 });
 
-async function syncGuildChannels(guild: Guild) {
-    const channels = await guild.channels.fetch();
-    const voiceChannels = [...channels.values()]
-        .filter((channel) => channel?.type === ChannelType.GuildVoice || channel?.type === ChannelType.GuildStageVoice)
-        .map(({ id, name, type, position, parentId }) => ({ id, name, type, position, parentId }));
+const punisher = createPunisher(client, reportPunishment);
 
-    await syncChannels(guild.id, guild.name, voiceChannels);
+/** Canais de voz e os canais de texto em que o Eldon consegue publicar avisos. */
+function isUsefulChannel(channel: GuildBasedChannel) {
+    if (channel.type === ChannelType.GuildVoice || channel.type === ChannelType.GuildStageVoice) return true;
+
+    const me = channel.guild.members.me;
+    return (
+        channel.type === ChannelType.GuildText &&
+        !!me &&
+        channel.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])
+    );
+}
+
+async function syncGuild(guild: Guild) {
+    const channels = await guild.channels.fetch();
+    // Fora @everyone e os cargos que pertencem a bots.
+    const roles = guild.roles.cache
+        .filter((role) => role.id !== guild.id && !role.tags?.botId)
+        .sort((a, b) => b.comparePositionTo(a));
+
+    await syncServer({
+        discordServerId: guild.id,
+        name: guild.name,
+        channels: [...channels.values()]
+            .filter((channel) => channel !== null)
+            .filter(isUsefulChannel)
+            .map(({ id, name, type, position, parentId }) => ({ id, name, type, position, parentId })),
+        roles: roles.map(({ id, name }) => ({ id, name })),
+        botPermissions: String(guild.members.me?.permissions.bitfield ?? 0n),
+    });
+}
+
+const pendingSyncs = new Map<string, NodeJS.Timeout>();
+
+function syncSoon(guild: Guild) {
+    clearTimeout(pendingSyncs.get(guild.id));
+    pendingSyncs.set(
+        guild.id,
+        setTimeout(() => {
+            pendingSyncs.delete(guild.id);
+            run('Sync', syncGuild(guild));
+        }, SYNC_DELAY_MS),
+    );
 }
 
 async function deactivateRemovedGuilds() {
@@ -75,19 +138,35 @@ async function joinConfiguredChannel(guild: Guild): Promise<string> {
     return `Entrei no canal de voz ${channel.name}.`;
 }
 
+function leaveChannel(guild: Guild): string {
+    const connection = getVoiceConnection(guild.id);
+    if (!connection) return 'Não estou em nenhum canal de voz.';
+
+    connection.destroy();
+    return 'Saí do canal de voz.';
+}
+
+const joinOrExplain = (guild: Guild) =>
+    joinConfiguredChannel(guild).catch((error) => {
+        console.error('[Entrar]', error);
+        return 'Não consegui entrar no canal configurado.';
+    });
+
 // Uma falha em um evento do Discord é registrada sem derrubar o bot.
 function run(label: string, task: Promise<unknown>) {
     task.catch((error) => console.error(`[${label}]`, error));
 }
 
-client.once(Events.ClientReady, ({ user, guilds }) => {
+client.once(Events.ClientReady, ({ user, guilds, application }) => {
     console.log(`Conectado como ${user.tag}`);
+    run('Comandos', application.commands.set([ELDON_COMMAND]));
     run('Sync', deactivateRemovedGuilds());
-    guilds.cache.forEach((guild) => run('Sync', syncGuildChannels(guild)));
+    guilds.cache.forEach((guild) => run('Sync', syncGuild(guild)));
+    run('Punição', listenPunishments(punisher.handle));
 });
 
 client.on(Events.GuildCreate, (guild) => {
-    run('GuildCreate', registerServer(guild.id, guild.name).then(() => syncGuildChannels(guild)));
+    run('GuildCreate', registerServer(guild.id, guild.name).then(() => syncGuild(guild)));
 });
 
 client.on(Events.GuildDelete, (guild) => {
@@ -95,25 +174,48 @@ client.on(Events.GuildDelete, (guild) => {
     if (guild.available) run('GuildDelete', deactivateServers([guild.id]));
 });
 
-client.on(Events.ChannelCreate, (channel) => run('Sync', syncGuildChannels(channel.guild)));
+client.on(Events.ChannelCreate, (channel) => syncSoon(channel.guild));
 
 client.on(Events.ChannelDelete, (channel) => {
-    if (!channel.isDMBased()) run('Sync', syncGuildChannels(channel.guild));
+    if (!channel.isDMBased()) syncSoon(channel.guild);
 });
 
 client.on(Events.ChannelUpdate, (_previous, channel) => {
-    if (!channel.isDMBased()) run('Sync', syncGuildChannels(channel.guild));
+    if (!channel.isDMBased()) syncSoon(channel.guild);
+});
+
+client.on(Events.GuildRoleCreate, (role) => syncSoon(role.guild));
+client.on(Events.GuildRoleUpdate, (_previous, role) => syncSoon(role.guild));
+client.on(Events.GuildRoleDelete, (role) => syncSoon(role.guild));
+
+client.on(Events.GuildMemberUpdate, (_previous, member) => {
+    // O Eldon ganhou ou perdeu um cargo, e com ele o que pode fazer.
+    if (member.id === client.user?.id) syncSoon(member.guild);
+});
+
+client.on(Events.VoiceStateUpdate, (_previous, { guild, id, channelId }) => {
+    if (channelId) punisher.handleVoiceReturn(guild.id, id);
+});
+
+client.on(Events.InteractionCreate, (interaction) => {
+    if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;
+    if (interaction.commandName !== ELDON_COMMAND.name) return;
+
+    const { guild, options } = interaction;
+    // Entrar em uma call pode passar dos 3 segundos que o Discord espera por uma resposta.
+    const answer = async () => {
+        await interaction.deferReply();
+        const text = options.getSubcommand() === 'entrar' ? await joinOrExplain(guild) : leaveChannel(guild);
+        await interaction.editReply(text);
+    };
+    run('Comandos', answer());
 });
 
 client.on(Events.MessageCreate, (message) => {
     if (message.author.bot || !message.inGuild()) return;
     if (message.content.trim().toLowerCase() !== START_COMMAND) return;
 
-    const reply = joinConfiguredChannel(message.guild).catch((error) => {
-        console.error('[Start]', error);
-        return 'Não consegui entrar no canal configurado.';
-    });
-    run('Start', reply.then((text) => message.reply(text)));
+    run('Start', joinOrExplain(message.guild).then((text) => message.reply(text)));
 });
 
 await waitForBackend();

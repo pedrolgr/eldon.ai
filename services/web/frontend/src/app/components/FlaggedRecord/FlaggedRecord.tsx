@@ -11,11 +11,11 @@ interface FlaggedRecordProps {
   when?: ReactNode;
   text: string;
   reason: string | null;
-  reviewed?: boolean;
+  tags?: string[];
   children?: ReactNode;
 }
 
-export function FlaggedRecord({ user, userId, channel, when, text, reason, reviewed, children }: FlaggedRecordProps) {
+export function FlaggedRecord({ user, userId, channel, when, text, reason, tags = [], children }: FlaggedRecordProps) {
   const { copy } = useLocale();
   const labels = copy.server.flagged;
 
@@ -27,7 +27,9 @@ export function FlaggedRecord({ user, userId, channel, when, text, reason, revie
           <Icon name="voice" size={17} />
           {channel}
         </span>
-        {reviewed ? <span className="record-reviewed">{labels.reviewed}</span> : null}
+        {tags.map((tag) => (
+          <span key={tag} className="record-tag">{tag}</span>
+        ))}
         {when ? <span className="record-when">{when}</span> : null}
       </header>
       {text ? (

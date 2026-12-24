@@ -13,7 +13,16 @@ const VOICE = Buffer.alloc(100, 1);
 
 const guild = {
     id: 'guild',
-    members: { fetch: async () => ({ displayName: 'Ana' }) },
+    ownerId: 'dono',
+    members: {
+        fetch: async () => ({
+            id: 'user',
+            displayName: 'Ana',
+            user: { bot: false },
+            roles: { cache: new Map([['cargo', {}]]) },
+            permissions: { has: () => false },
+        }),
+    },
 } as unknown as Guild;
 
 let receiver: VoiceReceiver;
@@ -24,7 +33,7 @@ beforeEach(() => {
     mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
         const audio = Buffer.from(await ((init.body as FormData).get('audio') as Blob).arrayBuffer());
         durations.push(Number(audio.readBigUInt64LE(audio.lastIndexOf('OggS') + 6)) / 48000);
-        return new Response(JSON.stringify({ transcription: 'oi', isInappropriate: false, reason: null }));
+        return new Response(JSON.stringify({ transcription: 'oi', category: null, reason: null }));
     });
 
     const connection = { joinConfig: { channelId: 'channel' } } as VoiceConnection;

@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Sse,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -15,14 +16,19 @@ import { BotGuard } from './bot.guard';
 import { BulkDeactivateServerDto } from './dto/bulk-deactivate-server.dto';
 import { CreateServerDto } from './dto/create-server.dto';
 import { OrchestrateAudioDto } from './dto/orchestrate-audio.dto';
-import { SyncServerChannelsDto } from './dto/sync-server-channels.dto';
+import { ReportPunishmentDto } from './dto/report-punishment.dto';
+import { SyncServerDto } from './dto/sync-server.dto';
+import { PunishmentService } from './punishment.service';
 import { ServerService } from './server.service';
 
 /** Rotas usadas somente pelo bot. */
 @Controller('bot')
 @UseGuards(BotGuard)
 export class BotController {
-  constructor(private readonly serverService: ServerService) {}
+  constructor(
+    private readonly serverService: ServerService,
+    private readonly punishmentService: PunishmentService,
+  ) {}
 
   @Post('servers')
   create(@Body() dto: CreateServerDto) {
@@ -39,9 +45,20 @@ export class BotController {
     return this.serverService.bulkDeactivate(dto.discordServerIds);
   }
 
-  @Post('servers/channels')
-  syncChannels(@Body() dto: SyncServerChannelsDto) {
-    return this.serverService.syncChannels(dto);
+  @Post('servers/sync')
+  sync(@Body() dto: SyncServerDto) {
+    return this.serverService.sync(dto);
+  }
+
+  /** Fica aberta: é por aqui que o bot recebe as punições na hora. */
+  @Sse('events')
+  events() {
+    return this.punishmentService.connectBot();
+  }
+
+  @Patch('punishments/:id')
+  reportPunishment(@Param('id') id: string, @Body() dto: ReportPunishmentDto) {
+    return this.punishmentService.report(id, dto);
   }
 
   @Get('servers/:discordServerId')

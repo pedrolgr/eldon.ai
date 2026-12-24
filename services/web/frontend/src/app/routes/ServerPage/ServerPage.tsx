@@ -1,15 +1,27 @@
 import "./ServerPage.css";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ClipPlayer } from "../../components/ClipPlayer/ClipPlayer";
 import { EldonMark } from "../../components/EldonMark/EldonMark";
 import { FlaggedRecord } from "../../components/FlaggedRecord/FlaggedRecord";
 import { Icon } from "../../components/Icon/Icon";
+import { PunishmentControls } from "../../components/PunishmentControls/PunishmentControls";
+import { RulesPanel } from "../../components/RulesPanel/RulesPanel";
+import { Select } from "../../components/Select/Select";
 import { ServerAvatar } from "../../components/ServerAvatar/ServerAvatar";
 import { TopBar } from "../../components/TopBar/TopBar";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocale } from "../../hooks/useLocale";
-import { API_URL } from "../../services/api";
+import { API_URL, request } from "../../services/api";
+import type { FlaggedMessage, RulesInfo } from "../../services/moderation";
+
+/** Tipos de canal do Discord. */
+const TEXT_CHANNEL = 0;
+
+/** O maior intervalo que o setTimeout aceita, cerca de 24 dias. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+/** Folga para o Eldon encerrar a punição antes de a tela buscar o resultado. */
+const EXPIRY_MARGIN_MS = 1500;
 
 interface ServerChannel {
   id: string;
@@ -38,22 +50,12 @@ interface PersistedServerSettings {
   updatedAt: string;
 }
 
-interface FlaggedMessage {
-  id: string;
-  discordUserId: string;
-  discordUsername: string;
-  discordChannelId: string;
-  originalText: string;
-  reason: string | null;
-  reviewed: boolean;
-  reviewedAt: string | null;
-  createdAt: string;
-}
-
 type SaveStatus = "idle" | "saving" | "success" | "error";
 
 export function ServerPage() {
   const { serverId } = useParams();
+  const [searchParams] = useSearchParams();
+  const showsRules = searchParams.get("tab") === "rules";
   const { servers, serversLoading } = useAuth();
   const { locale, copy } = useLocale();
   const t = copy.server;
@@ -83,6 +85,9 @@ export function ServerPage() {
   const [flaggedLoading, setFlaggedLoading] = useState(false);
   const [flaggedError, setFlaggedError] = useState(false);
   const [flaggedRefreshToken, setFlaggedRefreshToken] = useState(0);
+  const [flaggedLoadedAt, setFlaggedLoadedAt] = useState(0);
+  const [rulesInfo, setRulesInfo] = useState<RulesInfo | null>(null);
+  const [rulesError, setRulesError] = useState(false);
 
   useEffect(() => {
     if (!server) return;
@@ -205,6 +210,7 @@ export function ServerPage() {
         }
 
         setFlaggedMessages(Array.isArray(data) ? data : []);
+        setFlaggedLoadedAt(Date.now());
       } catch (error) {
         if (!isActive) {
           return;
@@ -226,6 +232,43 @@ export function ServerPage() {
       isActive = false;
     };
   }, [flaggedRefreshToken, serverId]);
+
+  // Quando a próxima punição acabar, busca os registros de novo, uma vez.
+  useEffect(() => {
+    const nextExpiry = Math.min(
+      ...flaggedMessages
+        .flatMap(({ punishments }) => punishments)
+        .filter(({ status, expiresAt }) => status === "APPLIED" && expiresAt)
+        .map(({ expiresAt }) => Date.parse(expiresAt!))
+        .filter((expiresAt) => expiresAt > flaggedLoadedAt),
+    );
+    if (nextExpiry === Infinity) return;
+
+    const wait = Math.max(nextExpiry - Date.now(), 0) + EXPIRY_MARGIN_MS;
+    const timer = setTimeout(
+      () => setFlaggedRefreshToken((previous) => previous + 1),
+      Math.min(wait, MAX_TIMER_MS),
+    );
+    return () => clearTimeout(timer);
+  }, [flaggedMessages, flaggedLoadedAt]);
+
+  useEffect(() => {
+    if (!serverId) return;
+    let isActive = true;
+
+    request<RulesInfo>(`/server/${serverId}/rules`)
+      .then((info) => {
+        if (isActive) setRulesInfo(info);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch rules:", error);
+        if (isActive) setRulesError(true);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [serverId]);
 
   const handleChannelSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     const channelId = event.target.value;
@@ -322,15 +365,18 @@ export function ServerPage() {
   const getChannelName = (channelId: string) =>
     channels.find((channel) => channel.id === channelId)?.name ?? channelId;
 
+  const textChannels = channels.filter(({ type }) => type === TEXT_CHANNEL);
+  const voiceChannels = channels.filter(({ type }) => type !== TEXT_CHANNEL);
+
   const isSaving = saveStatus === "saving";
   const channelPlaceholder = channelsLoading
     ? t.post.loadingChannels
-    : channels.length === 0
+    : voiceChannels.length === 0
       ? t.post.noChannels
       : t.post.placeholder;
   const channelHint = channelsError
     ? t.post.channelsError
-    : !channelsLoading && channels.length === 0
+    : !channelsLoading && voiceChannels.length === 0
       ? t.post.noChannelsHint
       : t.post.hint;
   const feedback = saveMessage ?? (settingsError ? t.post.settingsError : null);
@@ -343,6 +389,15 @@ export function ServerPage() {
     { label: t.details.channelId, value: formState.discordChannelId, isId: true },
     { label: t.details.internalId, value: savedSettings?.id, isId: true },
   ];
+
+  const getTags = ({ category, offenseNumber, falsePositive, reviewed }: FlaggedMessage) => [
+    ...(category ? [copy.server.categories[category]] : []),
+    ...(offenseNumber ? [t.flagged.offense(offenseNumber)] : []),
+    ...(falsePositive ? [t.flagged.mistake] : reviewed ? [t.flagged.reviewed] : []),
+  ];
+
+  const updateMessage = (updated: FlaggedMessage) =>
+    setFlaggedMessages((previous) => previous.map((message) => (message.id === updated.id ? updated : message)));
 
   const renderFlagged = () => {
     if (flaggedLoading && flaggedMessages.length === 0) {
@@ -368,7 +423,7 @@ export function ServerPage() {
     return (
       <ul className="flagged-list" aria-busy={flaggedLoading}>
         {flaggedMessages.map((message) => (
-          <li key={message.id}>
+          <li key={message.id} className={message.falsePositive ? "is-mistake" : ""}>
             <FlaggedRecord
               user={message.discordUsername}
               userId={message.discordUserId}
@@ -376,9 +431,17 @@ export function ServerPage() {
               when={<time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>}
               text={message.originalText}
               reason={message.reason}
-              reviewed={message.reviewed}
+              tags={getTags(message)}
             >
               <ClipPlayer src={`${API_URL}/api/server/${serverId}/flagged-messages/${message.id}/audio`} />
+              <PunishmentControls
+                serverId={serverId}
+                message={message}
+                info={rulesInfo}
+                now={flaggedLoadedAt}
+                onChange={updateMessage}
+                formatDateTime={formatDateTime}
+              />
             </FlaggedRecord>
           </li>
         ))}
@@ -405,8 +468,28 @@ export function ServerPage() {
           </div>
         </header>
 
+        <nav className="server-tabs" aria-label={t.tabs.label}>
+          <Link to="?" replace aria-current={showsRules ? undefined : "page"}>
+            {t.tabs.records}
+          </Link>
+          <Link to="?tab=rules" replace aria-current={showsRules ? "page" : undefined}>
+            {t.tabs.rules}
+          </Link>
+        </nav>
+
         <div className="server-layout">
-          <section className="flagged">
+          {/* As duas abas ficam montadas: trocar não perde o que ainda não foi salvo. */}
+          <div hidden={!showsRules}>
+            {rulesInfo ? (
+              <RulesPanel serverId={serverId} info={rulesInfo} onSaved={setRulesInfo} textChannels={textChannels} />
+            ) : (
+              <p className={`flagged-note ${rulesError ? "is-error" : ""}`} role="status">
+                {rulesError ? t.rules.loadError : t.rules.loading}
+              </p>
+            )}
+          </div>
+
+          <section className="flagged" hidden={showsRules}>
             <header className="flagged-head">
               <h2>{t.flagged.title}</h2>
               {flaggedMessages.length > 0 ? <span>{t.flagged.count(flaggedMessages.length)}</span> : null}
@@ -426,24 +509,21 @@ export function ServerPage() {
           <aside className="post">
             <h2>{t.post.title}</h2>
             <label htmlFor="server-channel">{t.post.channel}</label>
-            <div className="post-select">
-              <Icon name="voice" />
-              <select
-                id="server-channel"
-                value={formState.discordChannelId}
-                onChange={handleChannelSelect}
-                disabled={channelsLoading || settingsLoading || channels.length === 0}
-                aria-describedby="server-channel-hint"
-              >
-                <option value="">{channelPlaceholder}</option>
-                {channels.map((channel) => (
-                  <option key={channel.id} value={channel.id}>
-                    {channel.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevron" />
-            </div>
+            <Select
+              id="server-channel"
+              icon="voice"
+              value={formState.discordChannelId}
+              onChange={handleChannelSelect}
+              disabled={channelsLoading || settingsLoading || voiceChannels.length === 0}
+              aria-describedby="server-channel-hint"
+            >
+              <option value="">{channelPlaceholder}</option>
+              {voiceChannels.map((channel) => (
+                <option key={channel.id} value={channel.id}>
+                  {channel.name}
+                </option>
+              ))}
+            </Select>
             <p id="server-channel-hint" className={`post-hint ${channelsError ? "is-error" : ""}`}>
               {channelHint}
             </p>

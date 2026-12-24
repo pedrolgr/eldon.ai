@@ -30,7 +30,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.record-reviewed {
+.record-tag {
   padding: 1px 9px;
   border-radius: 6px;
   background: var(--night-600);
