@@ -23,6 +23,10 @@
   <a href="#testes">Testes</a>
 </p>
 
+## Vídeo
+
+https://github.com/user-attachments/assets/312ad6c9-dbc1-4453-9396-692a4ee52b77
+
 ## O que ele faz
 
 <img src="docs/pt-BR/registro.png" alt="Uma fala sinalizada no painel, com autor, canal, data, a palavra ofensiva destacada, o motivo e o áudio" width="100%">
