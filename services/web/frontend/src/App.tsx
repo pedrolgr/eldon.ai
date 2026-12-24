@@ -1,4 +1,3 @@
-import './App.css'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { HomePage } from './app/routes/HomePage/HomePage'
 import { DashboardPage } from './app/routes/DashboardPage/DashboardPage'

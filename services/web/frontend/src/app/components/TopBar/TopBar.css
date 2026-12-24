@@ -1,0 +1,72 @@
+.topbar {
+  position: relative;
+  z-index: 2;
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 20px;
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.625rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.topbar-brand img {
+  display: block;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.locale-switch {
+  display: flex;
+  gap: 2px;
+}
+
+.locale-switch button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.locale-switch button:hover,
+.locale-switch button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.locale-switch button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-color: var(--beacon);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+@media (max-width: 640px) {
+  .topbar-inner { padding-block: 14px; }
+  .topbar-brand { font-size: 1.375rem; gap: 8px; }
+  .topbar-brand img { width: 34px; height: 34px; }
+  .topbar-actions { gap: 6px; }
+  .topbar-actions .button { padding-inline: 12px; font-size: 0.9375rem; }
+}

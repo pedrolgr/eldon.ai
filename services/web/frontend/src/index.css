@@ -1,73 +1,200 @@
+@import '@fontsource-variable/national-park';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/atkinson-hyperlegible-mono';
+
+/*
+ * Eldon design tokens.
+ * The palette is one image: a signal fire on a hill at night. The light steps
+ * outwards in flat rings from the beacon (yellow) to the sky (teal). Ember only
+ * ever means "something was flagged".
+ */
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  --night-950: #061a21;
+  --night-900: #08222b;
+  --night-800: #0c2f3a;
+  --night-700: #123f4a;
+  --night-600: #1b525c;
+  --tide: #1d5f66;
+  --lagoon: #3f8480;
+  --sage: #86a97f;
+  --straw: #d3bc62;
+  --beacon: #ffc93c;
+  --beacon-bright: #ffd766;
+  --ember: #ff7a4f;
+  --ember-deep: #b3401c;
+  --mist: #e4eeeb;
+  --mist-raised: #f6faf8;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  --text: #eaf3f0;
+  --text-muted: #a5bfbf;
+  --ink: #08222b;
+  --ink-muted: #3f5c62;
+  --line: rgb(165 191 191 / 0.2);
+  --line-ink: rgb(8 34 43 / 0.16);
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --font-display: 'National Park Variable', 'Trebuchet MS', sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+
+  --radius: 10px;
+  --radius-large: 16px;
+  --page: min(1180px, 100% - 48px);
+
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--night-800);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-
-a:hover {
-  color: #535bf2;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 3px solid var(--beacon);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--beacon);
+  color: var(--ink);
+}
+
+.page {
+  width: var(--page);
+  margin-inline: auto;
+}
+
+/* Buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.25s;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-button:hover {
-  border-color: #646cff;
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+.button-primary {
+  background: var(--beacon);
+  color: var(--ink);
 }
 
-@media (prefers-color-scheme: light) {
+.button-primary:hover:not(:disabled) {
+  background: var(--beacon-bright);
+}
+
+.button-quiet {
+  border-color: rgb(165 191 191 / 0.4);
+}
+
+.button-quiet:hover:not(:disabled) {
+  border-color: var(--text);
+  background: rgb(234 243 240 / 0.07);
+}
+
+.button-large {
+  min-height: 56px;
+  padding: 12px 26px;
+  font-size: 1.1875rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
   :root {
-    color: #213547;
-    background-color: #ffffff;
+    --page: calc(100% - 40px);
+    font-size: 1rem;
   }
+}
 
-  a:hover {
-    color: #747bff;
-  }
-
-  button {
-    background-color: #f9f9f9;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

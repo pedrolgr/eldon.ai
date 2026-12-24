@@ -1,180 +1,167 @@
-import './HomePage.css';
-import { Link } from 'react-router';
-import DiscordButtonAuth from '../../components/DiscordButtonAuth/DiscordButtonAuth';
-import { useAuth } from '../../hooks/useAuth';
+import "./HomePage.css";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { CallDemo } from "../../components/CallDemo/CallDemo";
+import DiscordButtonAuth from "../../components/DiscordButtonAuth/DiscordButtonAuth";
+import { EldonMark } from "../../components/EldonMark/EldonMark";
+import { FlaggedRecord } from "../../components/FlaggedRecord/FlaggedRecord";
+import { HillScene } from "../../components/HillScene/HillScene";
+import { TopBar } from "../../components/TopBar/TopBar";
+import { useAuth } from "../../hooks/useAuth";
+import { useLocale } from "../../hooks/useLocale";
+
+const LINE_DURATION_MS = 2600;
+const FLAGGED_DURATION_MS = 4200;
+const FLAGGED_LINE = 2;
+
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function HomePage() {
   const { isLogged } = useAuth();
-  const dashboardButton = isLogged ? (
-    <Link to="/dashboard" className="btn btn-secondary dashboard-button">
-      <span className="material-symbols-outlined icon-filled">space_dashboard</span>
-      Dashboard
-    </Link>
-  ) : null;
-  const authAction = isLogged ? dashboardButton : <DiscordButtonAuth />;
+  const { copy } = useLocale();
+  const { home } = copy;
+
+  const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotion());
+  const [activeLine, setActiveLine] = useState(() => (prefersReducedMotion() ? FLAGGED_LINE : 0));
+  const isAlert = home.demo.lines[activeLine].flagged;
+  const lineCount = home.demo.lines.length;
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setTimeout(
+      () => setActiveLine((line) => (line + 1) % lineCount),
+      isAlert ? FLAGGED_DURATION_MS : LINE_DURATION_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeLine, isAlert, isPlaying, lineCount]);
+
+  const renderAction = (large: boolean) =>
+    isLogged ? (
+      <Link to="/dashboard" className={`button button-primary ${large ? "button-large" : ""}`}>
+        {copy.common.dashboard}
+      </Link>
+    ) : (
+      <DiscordButtonAuth large={large} />
+    );
 
   return (
     <>
-      <nav className="guardian-nav guardian-container">
-        <div className="flex items-center" style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-          <span className="nav-brand">Eldon.ai</span>
+      <div className="hero">
+        <div className="hero-beacon">
+          <HillScene mood={isAlert ? "alert" : isPlaying ? "listening" : "calm"} />
         </div>
-        <div className="nav-actions">
-          {authAction}
-        </div>
-      </nav>
-
-      <main className="main-content guardian-container">
-        {/* Hero Section */}
-        <section className="hero-section editorial-grid">
-          <div className="hero-text-col">
-            <div className="badge">
-              <span className="material-symbols-outlined icon-filled" style={{ color: 'var(--secondary)' }}>
-                shield_person
-              </span>
-              <span className="badge-text">24/7 Voice Protection</span>
-            </div>
-            
-            <h1 className="hero-title">
-              Eldon.ai: The <span className="text-tertiary">Friendly</span> Guardian of Your Voice Channels
-            </h1>
-            
-            <p className="hero-subtitle">
-              Eldon listens to your voice chats in real-time to prevent toxicity and ensure every conversation stays positive. Because safety should feel like a friend, not a robot.
-            </p>
-            
-            <div className="hero-actions">
-              {authAction}
-            </div>
+        <TopBar />
+        <section className="page hero-inner">
+          <div className="hero-text">
+            <h1>{home.title}</h1>
+            <p>{home.subtitle}</p>
+            {renderAction(true)}
           </div>
-          
-          <div className="hero-img-col">
-            <div className="hero-glow"></div>
-            <div className="hero-img-wrapper">
-              <img 
-                className="hero-image" 
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1QR1l3QvPDDLjEux5ArWjKWe_hW4rb5e2FktB04AQQioNVd6PBRKLvGo4Q563M_b8YqxtEZl1d0xyxwqnsphrLy4Wtj-FAIDMQCHujY9Jly2yopIjPRvomBMJsygNJ7lIHWRmIyinWfJPoJ72_l3NNHKcJU88bFT0Wp8hev09XEvKMEyqdw1eyPruGrL8X3ej_BjkTpMOSl7Lo5pdU2P1dfZcCMPzWseoCHKSYzB0khODZ-fmvEhp_oYYKbdrU5ESRfE7AfXdfww" 
-                alt="Eldon Mascot" 
-              />
-              
-              <div className="pulse-monitor glass-card">
-                <div className="pulse-bar h-1 pulse-anim"></div>
-                <div className="pulse-bar h-2"></div>
-                <div className="pulse-bar h-3 pulse-anim"></div>
-                <div className="pulse-bar h-4"></div>
-                <div className="pulse-bar h-5 pulse-anim"></div>
-                <span className="pulse-label">Live Analysis</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How it Works Section */}
-        <section id="how-it-works">
-          <div className="section-header">
-            <h2 className="section-title">How Eldon Helps</h2>
-            <p className="hero-subtitle" style={{ margin: '0 auto' }}>Three simple steps to a safer, friendlier server community.</p>
-          </div>
-          
-          <div className="steps-grid">
-            <div className="step-card step-card-1">
-              <div className="step-icon-wrapper">
-                <span className="material-symbols-outlined icon-filled step-icon-1">person_add</span>
-              </div>
-              <h3 className="step-title">1. Add Eldon</h3>
-              <p className="step-desc">Invite Eldon to your server with one click. He's lightweight and respects your permissions.</p>
-            </div>
-            
-            <div className="step-card step-card-2">
-              <div className="step-icon-wrapper">
-                <span className="material-symbols-outlined icon-filled step-icon-2">mic</span>
-              </div>
-              <h3 className="step-title">2. Join a Voice Channel</h3>
-              <p className="step-desc">Simply jump into any VC. Eldon joins automatically to keep the vibes positive and safe.</p>
-            </div>
-            
-            <div className="step-card step-card-3">
-              <div className="step-icon-wrapper">
-                <span className="material-symbols-outlined icon-filled step-icon-3">sentiment_very_satisfied</span>
-              </div>
-              <h3 className="step-title">3. Stay Happy</h3>
-              <p className="step-desc">Eldon listens for toxic patterns and intervenes gently, ensuring everyone is having a good time.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Why Voice Channels Section */}
-        <section className="feature-section editorial-grid">
-          <div className="feature-text-col">
-            <h2 className="feature-title">Why Voice Channels?</h2>
-            
-            <p className="hero-subtitle">
-              Verbal interactions are where the magic of community happens—but they're also where toxicity often hides behind the lack of a paper trail.
-            </p>
-            <p className="hero-subtitle">
-              Standard bots only check text. Eldon bridges the gap, monitoring the spoken word to protect your members from harassment and bullying in real-time.
-            </p>
-            
-            <div className="feature-stats">
-              <div className="stat-item">
-                <span className="stat-val c-secondary">98%</span>
-                <span className="stat-label">Toxicity Reduction</span>
-              </div>
-              <div className="stat-divider"></div>
-              <div className="stat-item">
-                <span className="stat-val c-primary">24/7</span>
-                <span className="stat-label">Active Monitoring</span>
-              </div>
-            </div>
-          </div>
-          
-          <div className="feature-img-col">
-            <img 
-              className="feature-image" 
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCZUbA4Zh24-U_Cnk5AjeeJ_rirBzxfXE-uCwgYvjfvi90oDoBusRVtd-NuBEcQyu5ylvpRtcSvBQ2Vt9ErcWjs-ff90MG1VjxeMlbvSGv2HgqgXpngz4msj27vp7cNsP2-4lx3x7fLmPnLTWfYr7vd6apoLxjhc7axUVN4KqWApf99VtDWdVQrdeVP5bVoOvnxnxa3VoUkd3Syve3ciInAcrhRljJV9EhvS_INKbbF-7C0JSZ-VesaGT_c9sUoEM83DttLSM8vHF8" 
-              alt="Voice Channel Protection" 
+          <div className="hero-demo">
+            <CallDemo
+              activeLine={activeLine}
+              isPlaying={isPlaying}
+              onTogglePlay={() => setIsPlaying((playing) => !playing)}
             />
           </div>
         </section>
+      </div>
 
-        {/* CTA Section */}
-        <section className="cta-section">
-          <div className="cta-bg">
-            <div className="cta-blob-1"></div>
-            <div className="cta-blob-2"></div>
+      <main>
+        <section className="day day-trail">
+          <div className="page trail">
+            <h2>{home.trail.title}</h2>
+            <span className="trail-beacon" aria-hidden="true" />
+            <svg className="trail-ground" viewBox="0 0 1180 400" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-3000 240H0C120 240 160 176 295 170S470 112 590 104 770 48 885 40 1060 0 1180 0H4200V20000H-3000Z" />
+            </svg>
+            <ol className="trail-steps">
+              {home.trail.steps.map((step) => (
+                <li key={step.name}>
+                  <h3>{step.name}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          
-          <div className="cta-content">
-            <h2 className="cta-title">Ready to protect your server?</h2>
-            <p className="cta-subtitle">Join the community making voice channels a safer space with Eldon.</p>
-            
-            <button className="btn btn-alert">
-              <span className="material-symbols-outlined icon-filled" style={{ marginRight: '1rem' }}>bolt</span>
-              Get Started Now
-            </button>
+        </section>
+
+        <section className="evidence">
+          <div className="page evidence-inner">
+            <div className="evidence-text">
+              <h2>{home.record.title}</h2>
+              <p>{home.record.text}</p>
+            </div>
+            <div className="evidence-record">
+              <FlaggedRecord
+                user={home.record.sample.user}
+                channel={home.record.sample.channel}
+                text={home.record.sample.text}
+                reason={home.record.sample.reason}
+              />
+            </div>
+            <ul className="evidence-points">
+              {home.record.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="day">
+          <div className="page setup">
+            <h2>{home.setup.title}</h2>
+            <ol className="setup-steps">
+              {home.setup.steps.map((step, index) => (
+                <li key={step.name}>
+                  <span className="setup-number" aria-hidden="true">{index + 1}</span>
+                  <div>
+                    <h3>{step.name}</h3>
+                    <p>{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="setup-chat">
+              <p>
+                <span className="setup-chat-avatar" aria-hidden="true" />
+                <span>
+                  <strong>{home.setup.chatUser}</strong>
+                  <code>!start</code>
+                </span>
+              </p>
+              <p>
+                <EldonMark size={40} />
+                <span>
+                  <strong>Eldon</strong>
+                  <span lang="pt-BR">{home.setup.chatReply}</span>
+                </span>
+              </p>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="guardian-footer">
-        <div className="footer-brand-col">
-          <span className="footer-brand">Eldon.ai</span>
-          <p className="footer-copyright">© 2024 Eldon.ai - Your Friendly Guardian</p>
+      <section className="closing">
+        <div className="closing-beacon">
+          <HillScene />
         </div>
-        
-        <div className="footer-links">
-          <a className="footer-link" href="#">Privacy</a>
-          <a className="footer-link" href="#">Terms</a>
-          <a className="footer-link" href="#">Support</a>
-          <a className="footer-link" href="#">Twitter</a>
+        <div className="page closing-inner">
+          <h2>{home.closing.title}</h2>
+          <p>{home.closing.text}</p>
+          {isLogged ? (
+            renderAction(true)
+          ) : (
+            <a className="button button-primary button-large" href={import.meta.env.VITE_DISCORD_BOT_INSTALL} target="_blank" rel="noreferrer">
+              {home.closing.cta}
+            </a>
+          )}
         </div>
-        
-        <div className="footer-status">
-          <div className="status-dot pulse-anim"></div>
-          <span className="status-text">System Online</span>
-        </div>
-      </footer>
+        <footer className="page footer">
+          <span>Eldon. {home.footer}</span>
+          <a href="https://github.com/pedrolgr/eldon.ai">{home.source}</a>
+        </footer>
+      </section>
     </>
   );
 }

@@ -12,6 +12,7 @@ interface Servers {
 interface AuthContextType {
     isLogged: boolean;
     servers: Servers[];
+    serversLoading: boolean;
     login: () => void;
     logout: () => void;
 }
@@ -25,6 +26,7 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: AuthProviderProps) {
     const [user, setUser] = useState(null);
     const [servers, setServers] = useState<Servers[]>([]);
+    const [serversLoading, setServersLoading] = useState(true);
 
     const discordRedirectURl = import.meta.env.VITE_DISCORD_REDIRECT;
     const baseURL = import.meta.env.VITE_API_URL;
@@ -90,6 +92,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
                 setServers(serversWithBotStatus);
             } catch (error) {
                 console.error("Failed to fetch servers:", error);
+            } finally {
+                setServersLoading(false);
             }
         }
 
@@ -114,6 +118,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         login,
         logout,
         servers,
+        serversLoading,
     }
 
     return (

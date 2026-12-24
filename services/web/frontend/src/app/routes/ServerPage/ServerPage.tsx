@@ -1,8 +1,14 @@
-import "../HomePage/HomePage.css";
 import "./ServerPage.css";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Link, useParams } from "react-router";
+import { ClipPlayer } from "../../components/ClipPlayer/ClipPlayer";
+import { EldonMark } from "../../components/EldonMark/EldonMark";
+import { FlaggedRecord } from "../../components/FlaggedRecord/FlaggedRecord";
+import { Icon } from "../../components/Icon/Icon";
+import { ServerAvatar } from "../../components/ServerAvatar/ServerAvatar";
+import { TopBar } from "../../components/TopBar/TopBar";
 import { useAuth } from "../../hooks/useAuth";
+import { useLocale } from "../../hooks/useLocale";
 
 interface ServerChannel {
   id: string;
@@ -45,50 +51,11 @@ interface FlaggedMessage {
 
 type SaveStatus = "idle" | "saving" | "success" | "error";
 
-function formatDateTime(value: string | null) {
-  if (!value) return "Ainda não disponível";
-
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-function normalizeText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
-
-function extractProfanityWords(text: string): string[] {
-  const dictionary = [
-    "arrombado",
-    "buceta",
-    "caralho",
-    "cu",
-    "desgraca",
-    "foda",
-    "foder",
-    "idiota",
-    "merda",
-    "otario",
-    "pau",
-    "piranha",
-    "porra",
-    "puta",
-    "vagabunda",
-    "viado",
-  ];
-
-  const normalizedText = normalizeText(text);
-  const found = dictionary.filter((word) => normalizedText.includes(word));
-  return Array.from(new Set(found));
-}
-
 export function ServerPage() {
   const { serverId } = useParams();
-  const { servers } = useAuth();
+  const { servers, serversLoading } = useAuth();
+  const { locale, copy } = useLocale();
+  const t = copy.server;
   const baseURL = import.meta.env.VITE_API_URL;
 
   const server = useMemo(() => {
@@ -106,15 +73,15 @@ export function ServerPage() {
 
   const [channels, setChannels] = useState<ServerChannel[]>([]);
   const [channelsLoading, setChannelsLoading] = useState(false);
-  const [channelsError, setChannelsError] = useState<string | null>(null);
+  const [channelsError, setChannelsError] = useState(false);
   const [savedSettings, setSavedSettings] = useState<PersistedServerSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(false);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [settingsError, setSettingsError] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [flaggedMessages, setFlaggedMessages] = useState<FlaggedMessage[]>([]);
   const [flaggedLoading, setFlaggedLoading] = useState(false);
-  const [flaggedError, setFlaggedError] = useState<string | null>(null);
+  const [flaggedError, setFlaggedError] = useState(false);
   const [flaggedRefreshToken, setFlaggedRefreshToken] = useState(0);
 
   useEffect(() => {
@@ -134,7 +101,7 @@ export function ServerPage() {
 
     const fetchServerSettings = async () => {
       setSettingsLoading(true);
-      setSettingsError(null);
+      setSettingsError(false);
 
       try {
         const response = await fetch(`${baseURL}/api/server/${serverId}`, {
@@ -161,7 +128,7 @@ export function ServerPage() {
 
         console.error("Failed to fetch server settings:", error);
         setSavedSettings(null);
-        setSettingsError("Não foi possível carregar as configurações salvas do servidor.");
+        setSettingsError(true);
       } finally {
         if (isActive) {
           setSettingsLoading(false);
@@ -182,7 +149,7 @@ export function ServerPage() {
 
     const fetchChannels = async () => {
       setChannelsLoading(true);
-      setChannelsError(null);
+      setChannelsError(false);
       try {
         const response = await fetch(`${baseURL}/api/server/${serverId}/channels`, {
           credentials: "include",
@@ -197,7 +164,7 @@ export function ServerPage() {
         if (!isActive) return;
         console.error("Failed to fetch channels:", error);
         setChannels([]);
-        setChannelsError("Não foi possível carregar os canais do servidor.");
+        setChannelsError(true);
       } finally {
         if (isActive) {
           setChannelsLoading(false);
@@ -218,7 +185,7 @@ export function ServerPage() {
 
     const fetchFlaggedMessages = async () => {
       setFlaggedLoading(true);
-      setFlaggedError(null);
+      setFlaggedError(false);
 
       try {
         const response = await fetch(`${baseURL}/api/server/${serverId}/flagged-messages`, {
@@ -243,7 +210,7 @@ export function ServerPage() {
 
         console.error("Failed to fetch flagged messages:", error);
         setFlaggedMessages([]);
-        setFlaggedError("Não foi possível carregar as mensagens sinalizadas.");
+        setFlaggedError(true);
       } finally {
         if (isActive) {
           setFlaggedLoading(false);
@@ -273,7 +240,7 @@ export function ServerPage() {
   const handleSaveSettings = async () => {
     if (!serverId || !baseURL) {
       setSaveStatus("error");
-      setSaveMessage("A API do projeto não está configurada.");
+      setSaveMessage(t.post.noApi);
       return;
     }
 
@@ -299,7 +266,7 @@ export function ServerPage() {
       if (!response.ok) {
         const message = data && typeof data === "object" && "message" in data && typeof data.message === "string"
           ? data.message
-          : "Não foi possível salvar as configurações do servidor.";
+          : t.post.saveError;
 
         throw new Error(message);
       }
@@ -307,7 +274,7 @@ export function ServerPage() {
       const nextSettings = data as PersistedServerSettings;
 
       setSavedSettings(nextSettings);
-      setSettingsError(null);
+      setSettingsError(false);
       setFormState((prev) => ({
         ...prev,
         name: nextSettings.name ?? prev.name,
@@ -319,8 +286,8 @@ export function ServerPage() {
       setSaveStatus("success");
       setSaveMessage(
         nextSettings.discordChannelId
-          ? "Canal monitorado salvo com sucesso."
-          : "Configuração do canal removida com sucesso.",
+          ? t.post.saved
+          : t.post.cleared,
       );
     } catch (error) {
       console.error("Failed to save server settings:", error);
@@ -328,324 +295,187 @@ export function ServerPage() {
       setSaveMessage(
         error instanceof Error
           ? error.message
-          : "Não foi possível salvar as configurações do servidor.",
+          : t.post.saveError,
       );
     }
   };
 
-  const renderState = (title: string, subtitle: string) => (
+  const renderNotice = (title: string, text?: string) => (
     <>
-      <nav className="guardian-nav guardian-container">
-        <div className="nav-brand">Eldon.ai</div>
-        <div className="nav-actions">
-          <Link to="/dashboard" className="btn btn-secondary dashboard-button">
-            <span className="material-symbols-outlined icon-filled">arrow_back</span>
-            Voltar ao dashboard
-          </Link>
-        </div>
-      </nav>
-
-      <main className="server-main guardian-container">
-        <section className="server-state glass-card">
-          <div className="badge">
-            <span className="material-symbols-outlined icon-filled" style={{ color: "var(--secondary)" }}>
-              settings
-            </span>
-            <span className="badge-text">Configuração do bot</span>
-          </div>
-          <h1 className="server-title">{title}</h1>
-          <p className="hero-subtitle">{subtitle}</p>
-          <Link to="/dashboard" className="btn btn-primary">
-            Voltar para o dashboard
+      <TopBar />
+      <main className="page server">
+        <section className="notice">
+          <EldonMark size={96} />
+          <h1>{title}</h1>
+          {text ? <p>{text}</p> : null}
+          <Link to="/dashboard" className="button button-quiet">
+            {t.backToDashboard}
           </Link>
         </section>
       </main>
     </>
   );
 
-  if (!serverId) {
-    return renderState("Servidor inválido", "O identificador do servidor não foi informado.");
-  }
+  if (!serverId) return renderNotice(t.invalidTitle, t.invalidText);
+  if (serversLoading) return renderNotice(t.loadingTitle);
+  if (!server) return renderNotice(t.notFoundTitle, t.notFoundText);
 
-  if (servers.length === 0) {
-    return renderState("Carregando servidor...", "Buscando informações do servidor selecionado.");
-  }
+  const formatDateTime = (value: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
-  if (!server) {
-    return renderState("Servidor não encontrado", `Não foi possível localizar o servidor com id ${serverId}.`);
-  }
+  const getChannelName = (channelId: string) =>
+    channels.find((channel) => channel.id === channelId)?.name ?? channelId;
 
-  const statusLabel = formState.botActive ? "Bot ativo" : "Bot inativo";
-  const statusClass = formState.botActive ? "active" : "inactive";
-  const botAddedAtLabel = savedSettings?.botAddedAt
-    ? formatDateTime(savedSettings.botAddedAt)
-    : formState.botActive
-      ? "Aguardando sincronização"
-      : "Ainda não ativado";
-  const updatedAtLabel = savedSettings?.updatedAt
-    ? formatDateTime(savedSettings.updatedAt)
-    : "Nenhuma alteração salva";
-  const internalIdLabel = savedSettings?.id ?? "Será criado ao salvar";
   const isSaving = saveStatus === "saving";
-  const feedbackIsError = saveStatus === "error" || (!!settingsError && !saveMessage);
-  const saveFeedbackClass = feedbackIsError
-    ? "config-feedback is-error"
-    : saveStatus === "success"
-      ? "config-feedback is-success"
-      : "config-feedback";
   const channelPlaceholder = channelsLoading
-    ? "Carregando canais..."
+    ? t.post.loadingChannels
     : channels.length === 0
-      ? "Nenhum canal de voz disponível"
-      : "Selecione um canal de voz";
-  const channelHelperText = channelsLoading
-    ? "Buscando canais de voz sincronizados pelo bot."
-    : channelsError
-      ? channelsError
-      : channels.length === 0
-        ? "Nenhum canal de voz foi encontrado para este servidor."
-        : "Escolha o canal em que o Eldon deve entrar e monitorar.";
+      ? t.post.noChannels
+      : t.post.placeholder;
+  const channelHint = channelsError
+    ? t.post.channelsError
+    : !channelsLoading && channels.length === 0
+      ? t.post.noChannelsHint
+      : t.post.hint;
+  const feedback = saveMessage ?? (settingsError ? t.post.settingsError : null);
+  const feedbackIsError = saveStatus === "error" || (settingsError && !saveMessage);
+
+  const details = [
+    { label: t.details.addedAt, value: savedSettings?.botAddedAt ? formatDateTime(savedSettings.botAddedAt) : null },
+    { label: t.details.updatedAt, value: savedSettings?.updatedAt ? formatDateTime(savedSettings.updatedAt) : null },
+    { label: t.details.serverId, value: formState.discordServerId, isId: true },
+    { label: t.details.channelId, value: formState.discordChannelId, isId: true },
+    { label: t.details.internalId, value: savedSettings?.id, isId: true },
+  ];
+
+  const renderFlagged = () => {
+    if (flaggedLoading && flaggedMessages.length === 0) {
+      return <p className="flagged-note" role="status">{t.flagged.loading}</p>;
+    }
+
+    if (flaggedError) {
+      return <p className="flagged-note is-error" role="alert">{t.flagged.error}</p>;
+    }
+
+    if (flaggedMessages.length === 0) {
+      return (
+        <div className="flagged-empty">
+          <EldonMark size={88} />
+          <div>
+            <h3>{t.flagged.emptyTitle}</h3>
+            <p>{t.flagged.emptyText}</p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <ul className="flagged-list" aria-busy={flaggedLoading}>
+        {flaggedMessages.map((message) => (
+          <li key={message.id}>
+            <FlaggedRecord
+              user={message.discordUsername}
+              userId={message.discordUserId}
+              channel={getChannelName(message.discordChannelId)}
+              when={<time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>}
+              text={message.originalText}
+              reason={message.reason}
+              reviewed={message.reviewed}
+            >
+              <ClipPlayer src={`${baseURL}/api/server/${serverId}/flagged-messages/${message.id}/audio`} />
+            </FlaggedRecord>
+          </li>
+        ))}
+      </ul>
+    );
+  };
 
   return (
     <>
-      <nav className="guardian-nav guardian-container">
-        <div className="nav-brand">Eldon.ai</div>
-        <div className="nav-actions">
-          <Link to="/dashboard" className="btn btn-secondary dashboard-button">
-            <span className="material-symbols-outlined icon-filled">arrow_back</span>
-            Voltar ao dashboard
-          </Link>
-        </div>
-      </nav>
+      <TopBar />
+      <main className="page server">
+        <Link to="/dashboard" className="server-back">
+          <Icon name="back" size={18} />
+          {t.back}
+        </Link>
 
-      <main className="server-main guardian-container">
-        <section className="server-hero editorial-grid">
-          <div className="server-hero-text">
-            <div className="badge">
-              <span className="material-symbols-outlined icon-filled" style={{ color: "var(--secondary)" }}>
-                tune
-              </span>
-              <span className="badge-text">Configuração do servidor</span>
-            </div>
-
-            <h1 className="server-title">
-              Ajuste o <span className="text-tertiary">Eldon</span> para o seu servidor
-            </h1>
-
-            <p className="hero-subtitle">
-              Defina o canal monitorado, acompanhe o status do bot e visualize as mensagens sinalizadas.
+        <header className="server-head">
+          <ServerAvatar name={server.name} iconUrl={server.icon_url} size={72} />
+          <div>
+            <h1>{server.name}</h1>
+            <p className={`server-status ${formState.botActive ? "is-active" : ""}`}>
+              {formState.botActive ? t.active : t.inactive}
             </p>
           </div>
+        </header>
 
-          <div className="server-hero-card glass-card">
-            <div className="server-page-card-header">
-              {server.icon_url ? (
-                <img
-                  className="server-page-avatar"
-                  src={server.icon_url}
-                  alt={`Ícone do servidor ${server.name}`}
-                />
-              ) : (
-                <div className="server-page-avatar-fallback">{server.name.slice(0, 2).toUpperCase()}</div>
-              )}
-              <div className="server-page-card-meta">
-                <span className="server-page-card-title">{server.name}</span>
-                <span className="server-page-card-subtitle">ID Discord: {formState.discordServerId}</span>
-              </div>
-            </div>
-
-            <span className={`server-page-status-pill ${statusClass}`}>
-              <span className="material-symbols-outlined icon-filled">
-                {formState.botActive ? "verified" : "hourglass_top"}
-              </span>
-              {statusLabel}
-            </span>
-
-            <div className="server-info-grid">
-              <div className="server-info-item">
-                <span className="server-info-label">Bot adicionado em</span>
-                <span className="server-info-value">{botAddedAtLabel}</span>
-              </div>
-              <div className="server-info-item">
-                <span className="server-info-label">Atualizado em</span>
-                <span className="server-info-value">{updatedAtLabel}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="server-config-grid">
-          <div className="server-config-card">
-            <h2 className="config-title">Dados do servidor</h2>
-            <div className="form-grid">
-              <div className="form-field">
-                <label className="form-label" htmlFor="server-internal-id">ID interno</label>
-                <input
-                  id="server-internal-id"
-                  className="form-input"
-                  value={internalIdLabel}
-                  disabled
-                />
-                <span className="form-helper">Gerado pelo backend após sincronização.</span>
-              </div>
-
-              <div className="form-field">
-                <label className="form-label" htmlFor="server-name">Nome do servidor</label>
-                <input
-                  id="server-name"
-                  className="form-input"
-                  value={formState.name}
-                  disabled
-                />
-                <span className="form-helper">Sincronizado com o Discord.</span>
-              </div>
-
-              <div className="form-field">
-                <label className="form-label" htmlFor="server-discord-id">Discord Server ID</label>
-                <input
-                  id="server-discord-id"
-                  className="form-input"
-                  value={formState.discordServerId}
-                  disabled
-                />
-              </div>
-
-              <div className="form-field">
-                <label className="form-label" htmlFor="server-channel-name">Nome do canal monitorado</label>
-                <div className={`select-shell ${channelsLoading ? "is-loading" : ""}`}>
-                  <span className="material-symbols-outlined select-icon" aria-hidden="true">headset_mic</span>
-                  <select
-                    id="server-channel-name"
-                    className="form-input select-input"
-                    value={formState.discordChannelId}
-                    onChange={handleChannelSelect}
-                    disabled={channelsLoading || settingsLoading || channels.length === 0}
-                  >
-                    <option value="">{channelPlaceholder}</option>
-                    {channels.map((channel) => (
-                      <option key={channel.id} value={channel.id}>
-                        {channel.name.startsWith("#") ? channel.name : `#${channel.name}`}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="material-symbols-outlined select-chevron" aria-hidden="true">expand_more</span>
-                </div>
-                <span className="form-helper">{channelHelperText}</span>
-              </div>
-
-              <div className="form-field">
-                <label className="form-label" htmlFor="server-channel-id">Discord Channel ID</label>
-                <input
-                  id="server-channel-id"
-                  className="form-input"
-                  placeholder="Selecione um canal acima"
-                  value={formState.discordChannelId}
-                  disabled
-                />
-                <span className="form-helper">Use o ID do canal que será monitorado pelo bot.</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="server-config-card">
-            <h2 className="config-title">Status e acionamento do bot</h2>
-            <div className="form-grid">
-              <div className="form-field">
-                <label className="form-label">Bot adicionado em</label>
-                <input className="form-input" value={botAddedAtLabel} disabled />
-              </div>
-
-              <div className="form-field">
-                <label className="form-label">Última atualização</label>
-                <input className="form-input" value={updatedAtLabel} disabled />
-              </div>
-            </div>
-
-            <div className="config-actions">
+        <div className="server-layout">
+          <section className="flagged">
+            <header className="flagged-head">
+              <h2>{t.flagged.title}</h2>
+              {flaggedMessages.length > 0 ? <span>{t.flagged.count(flaggedMessages.length)}</span> : null}
               <button
-                className="btn btn-primary config-action-btn"
                 type="button"
-                onClick={handleSaveSettings}
-                disabled={isSaving || settingsLoading || channelsLoading}
+                className="button button-quiet"
+                onClick={() => setFlaggedRefreshToken((previous) => previous + 1)}
+                disabled={flaggedLoading || !baseURL}
               >
-                {isSaving ? "Salvando..." : "Salvar configurações"}
+                <Icon name="refresh" size={18} />
+                {flaggedLoading ? t.flagged.refreshing : t.flagged.refresh}
               </button>
-            </div>
-            {(saveMessage || settingsError) ? (
-              <span className={saveFeedbackClass}>{saveMessage ?? settingsError}</span>
-            ) : null}
-            <span className="config-note">
-              Depois de salvar, use o comando <code>!start</code> no servidor para o bot entrar no canal de voz
-              configurado.
-            </span>
-          </div>
-        </section>
+            </header>
+            {renderFlagged()}
+          </section>
 
-        <section className="flagged-card">
-          <div className="flagged-header">
-            <div>
-              <h2 className="config-title">Mensagens sinalizadas</h2>
-              <p className="hero-subtitle">
-                Consulte o que foi dito e classificado como inadequado
-              </p>
+          <aside className="post">
+            <h2>{t.post.title}</h2>
+            <label htmlFor="server-channel">{t.post.channel}</label>
+            <div className="post-select">
+              <Icon name="voice" />
+              <select
+                id="server-channel"
+                value={formState.discordChannelId}
+                onChange={handleChannelSelect}
+                disabled={channelsLoading || settingsLoading || channels.length === 0}
+                aria-describedby="server-channel-hint"
+              >
+                <option value="">{channelPlaceholder}</option>
+                {channels.map((channel) => (
+                  <option key={channel.id} value={channel.id}>
+                    {channel.name}
+                  </option>
+                ))}
+              </select>
+              <Icon name="chevron" />
             </div>
+            <p id="server-channel-hint" className={`post-hint ${channelsError ? "is-error" : ""}`}>
+              {channelHint}
+            </p>
             <button
               type="button"
-              className="btn btn-secondary flagged-reload-btn"
-              onClick={() => setFlaggedRefreshToken((previous) => previous + 1)}
-              disabled={flaggedLoading || !baseURL || !serverId}
+              className="button button-primary"
+              onClick={handleSaveSettings}
+              disabled={isSaving || settingsLoading || channelsLoading}
             >
-              <span className="material-symbols-outlined icon-filled">refresh</span>
-              {flaggedLoading ? "Atualizando..." : "Atualizar listagem"}
+              {isSaving ? t.post.saving : t.post.save}
             </button>
-          </div>
+            <p className={`post-feedback ${feedbackIsError ? "is-error" : ""}`} role="status">
+              {feedback}
+            </p>
 
-          {flaggedLoading ? (
-            <div className="flagged-empty">Carregando mensagens sinalizadas...</div>
-          ) : flaggedError ? (
-            <div className="flagged-empty flagged-empty-error">{flaggedError}</div>
-          ) : flaggedMessages.length === 0 ? (
-            <div className="flagged-empty">Nenhuma mensagem sinalizada disponível.</div>
-          ) : (
-            <div className="flagged-table">
-              <div className="flagged-row header">
-                <span>Usuário</span>
-                <span>Canal</span>
-                <span>Palavrão / motivo</span>
-                <span>Transcrição</span>
-                <span>Áudio</span>
-                <span>Criado em</span>
-              </div>
-
-              {flaggedMessages.map((message) => {
-                const profanityWords = extractProfanityWords(message.originalText);
-                const profanitySummary = profanityWords.length > 0
-                  ? profanityWords.join(", ")
-                  : "Não identificado";
-                const audioSource = `${baseURL}/api/server/${serverId}/flagged-messages/${message.id}/audio`;
-
-                return (
-                  <div key={message.id} className="flagged-row">
-                    <div className="flagged-user-cell">
-                      <span className="flagged-user-name">{message.discordUsername}</span>
-                      <span className="flagged-user-id">{message.discordUserId}</span>
-                    </div>
-                    <span className="flagged-channel-id">{message.discordChannelId}</span>
-                    <div className="flagged-reason-cell">
-                      <strong className="flagged-reason-word">{profanitySummary}</strong>
-                      <span className="flagged-reason-text">{message.reason ?? "Motivo não informado."}</span>
-                    </div>
-                    <p className="flagged-original-text">{message.originalText || "Transcrição vazia."}</p>
-                    <audio className="flagged-audio" controls preload="none" src={audioSource}>
-                      Seu navegador não suporta reprodução de áudio.
-                    </audio>
-                    <span>{formatDateTime(message.createdAt)}</span>
+            <details className="post-details">
+              <summary>{t.details.title}</summary>
+              <dl>
+                {details.map(({ label, value, isId }) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd className={isId && value ? "is-id" : ""}>{value || t.details.none}</dd>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                ))}
+              </dl>
+            </details>
+          </aside>
+        </div>
       </main>
     </>
   );

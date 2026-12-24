@@ -1,0 +1,54 @@
+.hill-scene {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hill-rings circle {
+  transition: fill 500ms ease;
+}
+
+.hill-rings circle:nth-child(1) { fill: #14454f; }
+.hill-rings circle:nth-child(2) { fill: #1d5f66; }
+.hill-rings circle:nth-child(3) { fill: #2d7274; }
+.hill-rings circle:nth-child(4) { fill: #4f8d80; }
+.hill-rings circle:nth-child(5) { fill: #86a97f; }
+.hill-rings circle:nth-child(6) { fill: #d3bc62; }
+.hill-rings circle:nth-child(7) { fill: #ffc93c; }
+
+/* The beacon turns ember from the centre outwards, like light travelling. */
+.hill-scene-alert .hill-rings circle:nth-child(7) { fill: #ff7a4f; }
+.hill-scene-alert .hill-rings circle:nth-child(6) { fill: #e2653f; transition-delay: 70ms; }
+.hill-scene-alert .hill-rings circle:nth-child(5) { fill: #b9553f; transition-delay: 140ms; }
+.hill-scene-alert .hill-rings circle:nth-child(4) { fill: #864c47; transition-delay: 210ms; }
+.hill-scene-alert .hill-rings circle:nth-child(3) { fill: #54484d; transition-delay: 280ms; }
+.hill-scene-alert .hill-rings circle:nth-child(2) { fill: #2f474f; transition-delay: 350ms; }
+
+.hill-far { fill: #0e3842; }
+.hill-body { fill: var(--night-900); }
+
+.hill-eyes rect {
+  fill: var(--beacon);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: fill 300ms ease;
+  animation: eldon-blink 5.5s infinite;
+}
+
+.hill-scene-alert .hill-eyes rect { fill: var(--ember); }
+
+/* While someone talks the eyes are a level meter. */
+.hill-scene-listening .hill-eyes rect { animation: eldon-level 820ms ease-in-out infinite alternate; }
+.hill-scene-listening .hill-eyes rect:nth-child(2) { animation-duration: 610ms; }
+
+@keyframes eldon-blink {
+  0%, 95%, 100% { transform: scaleY(1); }
+  97.5% { transform: scaleY(0.1); }
+}
+
+@keyframes eldon-level {
+  0% { transform: scaleY(0.7); }
+  35% { transform: scaleY(1.05); }
+  65% { transform: scaleY(0.82); }
+  100% { transform: scaleY(1.16); }
+}

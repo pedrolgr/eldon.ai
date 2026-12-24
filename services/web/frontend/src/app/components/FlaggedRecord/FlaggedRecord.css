@@ -1,0 +1,61 @@
+.record {
+  display: grid;
+  gap: 14px;
+}
+
+.record-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.record-user {
+  font-size: 1.1875rem;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.record-when {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-reviewed {
+  padding: 1px 9px;
+  border-radius: 6px;
+  background: var(--night-600);
+  font-size: 0.875rem;
+}
+
+.record-text {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.record-text-empty { color: var(--text-muted); }
+
+.record-text mark {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--ember);
+  color: var(--ink);
+}
+
+.record-reason { color: var(--text-muted); }
+.record-reason strong { color: var(--text); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .record-when { width: 100%; margin-left: 0; }
+}

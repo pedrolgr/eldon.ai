@@ -1,0 +1,13 @@
+.server-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 28%;
+  background: var(--sage);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  object-fit: cover;
+}
+
+.server-avatar.is-muted { background: var(--night-600); color: var(--text); }
