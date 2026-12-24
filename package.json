@@ -1,6 +1,7 @@
 {
   "name": "eldon",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "npm run migrate --prefix services/web/backend && concurrently -k -n api,bot,painel -c yellow,magenta,cyan \"npm run start:dev --prefix services/web/backend\" \"npm start --prefix services/bot\" \"npm run dev --prefix services/web/frontend\"",

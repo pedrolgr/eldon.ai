@@ -120,3 +120,7 @@ No plano gratuito, a Groq limita a quantidade de falas por dia. Veja [os limites
 ## Testes
 
 Rode `npm test` na raiz.
+
+## Licença
+
+[MIT](LICENSE).
