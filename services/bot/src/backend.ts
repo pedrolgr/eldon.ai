@@ -25,15 +25,13 @@ export interface ModerationResult {
 }
 
 async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-    const baseUrl = process.env.GUILD_JOIN_POST_URL?.replace(/\/+$/, '');
-    if (!baseUrl) {
-        throw new Error('GUILD_JOIN_POST_URL não configurada.');
-    }
-
     const isForm = body instanceof FormData;
-    const response = await fetch(`${baseUrl}${path}`, {
+    const response = await fetch(`${process.env.API_URL || 'http://localhost:3000'}/api/bot${path}`, {
         method,
-        headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+        headers: {
+            Authorization: `Bearer ${process.env.BOT_API_KEY}`,
+            ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+        },
         body: isForm ? body : JSON.stringify(body),
     });
     const text = await response.text();
@@ -46,18 +44,31 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
 }
 
 export const getServerSettings = (discordServerId: string) =>
-    request<ServerSettings | null>(`/${discordServerId}`);
+    request<ServerSettings | null>(`/servers/${discordServerId}`);
 
-export const getActiveServerIds = () => request<string[]>('/active');
+export const getActiveServerIds = () => request<string[]>('/servers/active');
+
+/** Espera a API subir, já que os serviços iniciam juntos. */
+export async function waitForBackend() {
+    while (true) {
+        try {
+            return await getActiveServerIds();
+        } catch (error) {
+            // O fetch lança TypeError quando não há conexão; os outros erros são de configuração.
+            if (!(error instanceof TypeError)) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+    }
+}
 
 export const registerServer = (discordServerId: string, name: string) =>
-    request('', 'POST', { discordServerId, name, botAddedAt: new Date() });
+    request('/servers', 'POST', { discordServerId, name, botAddedAt: new Date() });
 
 export const deactivateServers = (discordServerIds: string[]) =>
-    request('/bulk-deactivate', 'PATCH', { discordServerIds });
+    request('/servers/deactivate', 'PATCH', { discordServerIds });
 
 export const syncChannels = (discordServerId: string, name: string, channels: VoiceChannel[]) =>
-    request('/channels/sync', 'POST', { discordServerId, name, channels });
+    request('/servers/channels', 'POST', { discordServerId, name, channels });
 
 export function moderateAudio({ audio, ...fields }: AudioInput) {
     const form = new FormData();
@@ -66,5 +77,5 @@ export function moderateAudio({ audio, ...fields }: AudioInput) {
     }
     form.set('audio', new Blob([new Uint8Array(audio)], { type: 'audio/ogg' }), 'audio.ogg');
 
-    return request<ModerationResult>('/audio/orchestrate', 'POST', form);
+    return request<ModerationResult>('/audio', 'POST', form);
 }

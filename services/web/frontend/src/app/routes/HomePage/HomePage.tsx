@@ -9,6 +9,7 @@ import { HillScene } from "../../components/HillScene/HillScene";
 import { TopBar } from "../../components/TopBar/TopBar";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocale } from "../../hooks/useLocale";
+import { inviteUrl } from "../../services/api";
 
 const LINE_DURATION_MS = 2600;
 const FLAGGED_DURATION_MS = 4200;
@@ -152,7 +153,7 @@ export function HomePage() {
           {isLogged ? (
             renderAction(true)
           ) : (
-            <a className="button button-primary button-large" href={import.meta.env.VITE_DISCORD_BOT_INSTALL} target="_blank" rel="noreferrer">
+            <a className="button button-primary button-large" href={inviteUrl()} target="_blank" rel="noreferrer">
               {home.closing.cta}
             </a>
           )}

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
 
+export const SESSION_COOKIE = 'jwt_token';
+
 @Injectable()
 export class JWTService {
   sign(accessToken: string, expiresIn: number): string {

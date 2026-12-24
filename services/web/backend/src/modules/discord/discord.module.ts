@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { DiscordService } from './discord.service';
 import { DiscordController } from './discord.controller';
-import { JWTService } from '../auth/jwt.service';
+import { DiscordService } from './discord.service';
 
 @Module({
   controllers: [DiscordController],
-  providers: [DiscordService, JWTService],
+  providers: [DiscordService],
+  exports: [DiscordService],
 })
 export class DiscordModule {}

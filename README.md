@@ -11,6 +11,7 @@
   <a href="#o-que-ele-faz">O que ele faz</a> ·
   <a href="#como-funciona">Como funciona</a> ·
   <a href="#como-rodar">Como rodar</a> ·
+  <a href="#segurança">Segurança</a> ·
   <a href="#ajustes">Ajustes</a> ·
   <a href="#testes">Testes</a>
 </p>
@@ -52,60 +53,63 @@ O áudio de todos os trechos é enviado à [Groq](https://groq.com) para ser tra
 
 ## Como rodar
 
-Você precisa de:
+O Eldon roda na sua máquina: o bot, a API, o painel e o banco são seus. Você precisa de:
 
 - Node.js 22.12 ou superior
-- um banco Postgres
+- um banco Postgres vazio
 - uma chave da [Groq](https://console.groq.com/keys)
-- uma aplicação no [Discord](https://discord.com/developers/applications), com o **Message Content Intent** ativado na aba Bot e `http://localhost:3000/api/auth/discord/redirect` cadastrado como redirect na aba OAuth2
+- uma aplicação no [Discord](https://discord.com/developers/applications)
 
-Em cada serviço, copie `.env.example` para `.env` e preencha antes de iniciar.
+**1. Configure a aplicação no Discord**
 
-**1. Back-end**, em `http://localhost:3000`
+- Na aba **OAuth2**, cadastre o redirect `http://localhost:3000/api/auth/discord/redirect` e copie o Client ID e o Client Secret.
+- Na aba **Bot**, ative o **Message Content Intent** e copie o token.
+
+**2. Instale e gere o `.env`**
 
 ```bash
-cd services/web/backend
 npm install
-npx prisma migrate deploy
-npm run start:dev
 ```
 
-**2. Bot**
-
 ```bash
-cd services/bot
-npm install
-npm start
+npm run setup
 ```
 
-**3. Painel**, em `http://localhost:5173`
+O `setup` instala os três serviços, cria um único `.env` na raiz com os segredos já gerados e diz o que falta preencher. Pode rodar de novo quando quiser: ele não altera o que já está preenchido.
+
+**3. Inicie tudo**
 
 ```bash
-cd services/web/frontend
-npm install
 npm run dev
 ```
 
-Convide o bot para o servidor, escolha o canal de voz no painel e envie `!start` em qualquer canal de texto do servidor.
+Abra `http://localhost:5173`, entre com o Discord e use **Convidar o Eldon**. Depois, escolha o canal de voz no painel e envie `!start` em qualquer canal de texto do servidor.
+
+No plano gratuito, a Groq limita a quantidade de falas por dia. Veja [os limites da sua conta](https://console.groq.com/settings/limits).
 
 <details>
-<summary><b>Variáveis de ambiente</b></summary>
+<summary><b>Variáveis do <code>.env</code></b></summary>
 
-| Serviço | Variável | O que é |
-|---|---|---|
-| Back-end | `DATABASE_URL` | Conexão com o Postgres |
-| Back-end | `GROQ_API_KEY` | Chave da Groq |
-| Back-end | `JWT_SECRET` | Segredo que assina a sessão do painel |
-| Back-end | `CLIENT_ID`, `CLIENT_SECRET` | Credenciais OAuth2 da aplicação no Discord |
-| Back-end | `REDIRECT_URI` | Endereço de retorno do login, igual ao cadastrado no Discord |
-| Back-end | `FRONTEND_URL` | Endereço do painel |
-| Bot | `DISCORD_TOKEN` | Token do bot |
-| Bot | `GUILD_JOIN_POST_URL` | Rota `/api/server` do back-end |
-| Painel | `VITE_API_URL` | Endereço do back-end, sem `/api` |
-| Painel | `VITE_DISCORD_BOT_INSTALL` | Link de convite do bot |
-| Painel | `VITE_DISCORD_REDIRECT` | Link de login gerado na aba OAuth2, com os escopos `identify` e `guilds` |
+| Variável | O que é |
+|---|---|
+| `CLIENT_ID`, `CLIENT_SECRET` | Credenciais da aba OAuth2 no Discord |
+| `DISCORD_TOKEN` | Token da aba Bot no Discord |
+| `GROQ_API_KEY` | Chave da Groq |
+| `DATABASE_URL` | Conexão com o Postgres |
+| `JWT_SECRET` | Assina a sessão do painel. Gerado pelo `setup` |
+| `BOT_API_KEY` | Chave que o bot usa para falar com a API. Gerada pelo `setup` |
+| `API_URL` | Endereço da API. Padrão: `http://localhost:3000` |
+| `FRONTEND_URL` | Endereço do painel. Padrão: `http://localhost:5173` |
+| `HOST` | Opcional. Endereço em que a API escuta. Padrão: `127.0.0.1` |
 
 </details>
+
+## Segurança
+
+- A API só atende a própria máquina. Para abrir à rede, defina `HOST=0.0.0.0`, use HTTPS e ajuste `API_URL`, `FRONTEND_URL` e o redirect no Discord.
+- O login com o Discord existe para mostrar a cada pessoa só os servidores que ela gerencia. O Eldon pede apenas a permissão `guilds`, que lista os servidores.
+- As falas e os áudios de um servidor só abrem para quem o gerencia, e só o bot envia áudio para a API.
+- O `.env` guarda o token do bot e as chaves. Ele está no `.gitignore`; não o publique.
 
 ## Ajustes
 
@@ -115,4 +119,4 @@ Convide o bot para o servidor, escolha o canal de voz no painel e envie `!start`
 
 ## Testes
 
-Rode `npm test` em `services/bot` e em `services/web/backend`.
+Rode `npm test` na raiz.

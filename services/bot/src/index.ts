@@ -1,8 +1,17 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
 import { entersState, getVoiceConnection, joinVoiceChannel, VoiceConnectionStatus } from '@discordjs/voice';
 import { ChannelType, Client, Events, GatewayIntentBits, type Guild } from 'discord.js';
-import { deactivateServers, getActiveServerIds, getServerSettings, registerServer, syncChannels } from './backend.js';
+import {
+    deactivateServers,
+    getActiveServerIds,
+    getServerSettings,
+    registerServer,
+    syncChannels,
+    waitForBackend,
+} from './backend.js';
 import { recordVoice } from './voiceRecorder.js';
+
+config({ path: new URL('../../../.env', import.meta.url), quiet: true });
 
 const START_COMMAND = '!start';
 
@@ -107,4 +116,5 @@ client.on(Events.MessageCreate, (message) => {
     run('Start', reply.then((text) => message.reply(text)));
 });
 
+await waitForBackend();
 await client.login(process.env.DISCORD_TOKEN);

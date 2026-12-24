@@ -9,6 +9,7 @@ import { ServerAvatar } from "../../components/ServerAvatar/ServerAvatar";
 import { TopBar } from "../../components/TopBar/TopBar";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocale } from "../../hooks/useLocale";
+import { API_URL } from "../../services/api";
 
 interface ServerChannel {
   id: string;
@@ -56,7 +57,6 @@ export function ServerPage() {
   const { servers, serversLoading } = useAuth();
   const { locale, copy } = useLocale();
   const t = copy.server;
-  const baseURL = import.meta.env.VITE_API_URL;
 
   const server = useMemo(() => {
     if (!serverId) return null;
@@ -96,7 +96,7 @@ export function ServerPage() {
   }, [server]);
 
   useEffect(() => {
-    if (!serverId || !baseURL || !server) return;
+    if (!serverId || !server) return;
     let isActive = true;
 
     const fetchServerSettings = async () => {
@@ -104,7 +104,7 @@ export function ServerPage() {
       setSettingsError(false);
 
       try {
-        const response = await fetch(`${baseURL}/api/server/${serverId}`, {
+        const response = await fetch(`${API_URL}/api/server/${serverId}`, {
           credentials: "include",
         });
 
@@ -112,7 +112,9 @@ export function ServerPage() {
           throw new Error("Failed to fetch server settings");
         }
 
-        const data = (await response.json()) as PersistedServerSettings | null;
+        // O corpo vem vazio quando o bot ainda não entrou no servidor.
+        const body = await response.text();
+        const data = body ? (JSON.parse(body) as PersistedServerSettings) : null;
         if (!isActive) return;
 
         setSavedSettings(data);
@@ -141,17 +143,17 @@ export function ServerPage() {
     return () => {
       isActive = false;
     };
-  }, [baseURL, server, serverId]);
+  }, [server, serverId]);
 
   useEffect(() => {
-    if (!serverId || !baseURL) return;
+    if (!serverId) return;
     let isActive = true;
 
     const fetchChannels = async () => {
       setChannelsLoading(true);
       setChannelsError(false);
       try {
-        const response = await fetch(`${baseURL}/api/server/${serverId}/channels`, {
+        const response = await fetch(`${API_URL}/api/server/${serverId}/channels`, {
           credentials: "include",
         });
         if (!response.ok) {
@@ -177,10 +179,10 @@ export function ServerPage() {
     return () => {
       isActive = false;
     };
-  }, [baseURL, serverId]);
+  }, [serverId]);
 
   useEffect(() => {
-    if (!serverId || !baseURL) return;
+    if (!serverId) return;
     let isActive = true;
 
     const fetchFlaggedMessages = async () => {
@@ -188,7 +190,7 @@ export function ServerPage() {
       setFlaggedError(false);
 
       try {
-        const response = await fetch(`${baseURL}/api/server/${serverId}/flagged-messages`, {
+        const response = await fetch(`${API_URL}/api/server/${serverId}/flagged-messages`, {
           credentials: "include",
         });
 
@@ -223,7 +225,7 @@ export function ServerPage() {
     return () => {
       isActive = false;
     };
-  }, [baseURL, flaggedRefreshToken, serverId]);
+  }, [flaggedRefreshToken, serverId]);
 
   const handleChannelSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     const channelId = event.target.value;
@@ -238,17 +240,11 @@ export function ServerPage() {
   };
 
   const handleSaveSettings = async () => {
-    if (!serverId || !baseURL) {
-      setSaveStatus("error");
-      setSaveMessage(t.post.noApi);
-      return;
-    }
-
     setSaveStatus("saving");
     setSaveMessage(null);
 
     try {
-      const response = await fetch(`${baseURL}/api/server/${serverId}/settings`, {
+      const response = await fetch(`${API_URL}/api/server/${serverId}/settings`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -382,7 +378,7 @@ export function ServerPage() {
               reason={message.reason}
               reviewed={message.reviewed}
             >
-              <ClipPlayer src={`${baseURL}/api/server/${serverId}/flagged-messages/${message.id}/audio`} />
+              <ClipPlayer src={`${API_URL}/api/server/${serverId}/flagged-messages/${message.id}/audio`} />
             </FlaggedRecord>
           </li>
         ))}
@@ -418,7 +414,7 @@ export function ServerPage() {
                 type="button"
                 className="button button-quiet"
                 onClick={() => setFlaggedRefreshToken((previous) => previous + 1)}
-                disabled={flaggedLoading || !baseURL}
+                disabled={flaggedLoading}
               >
                 <Icon name="refresh" size={18} />
                 {flaggedLoading ? t.flagged.refreshing : t.flagged.refresh}

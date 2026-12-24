@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { ManagedServer } from '../discord/discord.service';
 import { CreateServerDto } from './dto/create-server.dto';
 import { OrchestrateAudioDto } from './dto/orchestrate-audio.dto';
 import { SyncServerChannelsDto } from './dto/sync-server-channels.dto';
@@ -30,10 +31,12 @@ export class ServerService {
     });
   }
 
-  findByIds(discordServerIds: string[]) {
-    return this.prisma.server.findMany({
-      where: { discordServerId: { in: discordServerIds } },
-    });
+  async withBotStatus(servers: ManagedServer[]) {
+    const activeIds = new Set(await this.findActiveIds());
+    return servers.map((server) => ({
+      ...server,
+      isBotActive: activeIds.has(server.id),
+    }));
   }
 
   async findActiveIds(): Promise<string[]> {

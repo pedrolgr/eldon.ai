@@ -4,6 +4,7 @@ const pt = {
   common: {
     dashboard: "Abrir painel",
     login: "Entrar com Discord",
+    logout: "Sair",
     invite: "Convidar o Eldon",
     home: "Início",
     language: "Idioma",
@@ -144,7 +145,6 @@ const pt = {
       saved: "Canal salvo. Digite !start no servidor para o Eldon entrar.",
       cleared: "O Eldon não tem mais canal definido.",
       saveError: "Não foi possível salvar o canal. Tente de novo.",
-      noApi: "O endereço da API não está configurado.",
     },
     details: {
       title: "Dados técnicos",
@@ -164,6 +164,7 @@ const en: Copy = {
   common: {
     dashboard: "Open dashboard",
     login: "Log in with Discord",
+    logout: "Sign out",
     invite: "Invite Eldon",
     home: "Home",
     language: "Language",
@@ -304,7 +305,6 @@ const en: Copy = {
       saved: "Channel saved. Type !start in the server for Eldon to join.",
       cleared: "Eldon no longer has a channel set.",
       saveError: "The channel couldn’t be saved. Try again.",
-      noApi: "The API address isn’t configured.",
     },
     details: {
       title: "Technical details",

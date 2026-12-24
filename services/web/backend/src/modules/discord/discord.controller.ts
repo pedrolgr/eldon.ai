@@ -1,25 +1,21 @@
-import { Controller, Get, Req, UnauthorizedException } from '@nestjs/common';
-import type { Request } from 'express';
-import { JWTService } from '../auth/jwt.service';
-import { DiscordService } from './discord.service';
+import { Controller, Get, Query, Redirect } from '@nestjs/common';
+
+// Ver Canais, Enviar Mensagens, Ver Histórico de Mensagens e Conectar.
+const BOT_PERMISSIONS = String(
+  (1n << 10n) | (1n << 11n) | (1n << 16n) | (1n << 20n),
+);
 
 @Controller('discord')
 export class DiscordController {
-  constructor(
-    private readonly discordService: DiscordService,
-    private readonly jwtService: JWTService,
-  ) {}
-
-  @Get('servers')
-  findManagedServers(@Req() req: Request) {
-    const accessToken = this.jwtService.verify(
-      req.cookies['jwt_token'] as string,
-    );
-
-    if (!accessToken) {
-      throw new UnauthorizedException('Não autorizado');
-    }
-
-    return this.discordService.findManagedServers(accessToken);
+  @Get('invite')
+  @Redirect()
+  invite(@Query('serverId') serverId?: string) {
+    const params = new URLSearchParams({
+      client_id: process.env.CLIENT_ID as string,
+      scope: 'bot',
+      permissions: BOT_PERMISSIONS,
+      ...(serverId && { guild_id: serverId }),
+    });
+    return { url: `https://discord.com/oauth2/authorize?${params}` };
   }
 }

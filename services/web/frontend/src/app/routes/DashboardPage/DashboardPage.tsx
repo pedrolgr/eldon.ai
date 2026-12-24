@@ -6,12 +6,12 @@ import { ServerAvatar } from "../../components/ServerAvatar/ServerAvatar";
 import { TopBar } from "../../components/TopBar/TopBar";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocale } from "../../hooks/useLocale";
+import { inviteUrl } from "../../services/api";
 
 export function DashboardPage() {
-  const { servers, serversLoading, isLogged } = useAuth();
+  const { servers, serversLoading, isLogged, logout } = useAuth();
   const { copy } = useLocale();
   const t = copy.dashboard;
-  const inviteUrl = import.meta.env.VITE_DISCORD_BOT_INSTALL;
 
   const watched = servers.filter((server) => server.isBotActive);
   const unwatched = servers.filter((server) => !server.isBotActive);
@@ -38,7 +38,7 @@ export function DashboardPage() {
                     <Link to={`/dashboard/${server.id}`} className="server-row-link" aria-label={`${t.settings}: ${server.name}`}>
                       {t.settings}
                     </Link>
-                    <a href={inviteUrl} target="_blank" rel="noreferrer" className="button button-quiet">
+                    <a href={inviteUrl(server.id)} target="_blank" rel="noreferrer" className="button button-quiet">
                       {t.add}
                     </a>
                   </>
@@ -85,7 +85,13 @@ export function DashboardPage() {
 
   return (
     <>
-      <TopBar />
+      <TopBar>
+        {isLogged ? (
+          <button type="button" className="button button-quiet" onClick={logout}>
+            {copy.common.logout}
+          </button>
+        ) : null}
+      </TopBar>
       <main className="page dashboard">
         <header className="dashboard-head">
           <div>
@@ -98,7 +104,7 @@ export function DashboardPage() {
             ) : null}
           </div>
           {servers.length > 0 ? (
-            <a className="button button-quiet" href={inviteUrl} target="_blank" rel="noreferrer">
+            <a className="button button-quiet" href={inviteUrl()} target="_blank" rel="noreferrer">
               {copy.common.invite}
             </a>
           ) : null}
