@@ -26,6 +26,10 @@
 > [!NOTE]
 > Eldon listens to calls in **Portuguese** by default. For English, or both, see [Call language](#call-language). The dashboard is available in English and Portuguese; the bot's commands and messages on Discord are in Portuguese. The examples in the images are translated.
 
+## Video
+
+https://github.com/user-attachments/assets/56be393d-8077-46a6-9bcc-924d8c29b625
+
 ## What it does
 
 <img src="docs/en/registro.png" alt="A flagged sentence in the dashboard, with the speaker, channel, category, date, the offensive word highlighted, the reason and the audio" width="100%">
