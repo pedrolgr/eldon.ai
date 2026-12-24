@@ -1,39 +1,25 @@
-import { Injectable } from "@nestjs/common";
-import dotenv from 'dotenv';
+import { Injectable } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
-
-dotenv.config()
-
-interface JWTPayload {
-    access_token: string,
-    expires_in: number
-}
 
 @Injectable()
 export class JWTService {
-    async generateJWT(payload: JWTPayload) {
-        return jwt.sign(
-            {
-                access_token: payload.access_token
-            },
-            process.env.JWT_SECRET as string,
-            { expiresIn: payload.expires_in }
-        )
-    }
+  sign(accessToken: string, expiresIn: number): string {
+    return jwt.sign(
+      { access_token: accessToken },
+      process.env.JWT_SECRET as string,
+      { expiresIn },
+    );
+  }
 
-    async validateJWT(token: string) {
-        try {
-            return jwt.verify(token, process.env.JWT_SECRET as string);
-        } catch (error) {
-            throw new Error('Invalid or expired token');
-        }
-    }
+  /** Devolve o access token do Discord, ou null se o JWT for inválido. */
+  verify(token?: string): string | null {
+    if (!token) return null;
 
-    decodeJWT(token: string) {
-        const decoded = jwt.decode(token);
-        if (!decoded) {
-            throw new Error('Failed to decode token');
-        }
-        return decoded;
+    try {
+      const payload = jwt.verify(token, process.env.JWT_SECRET as string);
+      return (payload as { access_token: string }).access_token;
+    } catch {
+      return null;
     }
+  }
 }

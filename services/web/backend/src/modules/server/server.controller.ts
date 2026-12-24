@@ -1,113 +1,123 @@
 import {
+  BadRequestException,
+  Body,
   Controller,
   Get,
-  Post,
-  Body,
-  Patch,
   Param,
-  Delete,
-  NotFoundException,
+  ParseArrayPipe,
+  Patch,
+  Post,
+  Req,
   Res,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ServerService } from './server.service';
-import { CreateServerDto } from './dto/create-server.dto';
-import { FindUserServerDto } from './dto/find-user-server.dto';
-import { DeactivateServerDto } from './dto/deactivate-server.dto';
+import type { Request, Response } from 'express';
 import { BulkDeactivateServerDto } from './dto/bulk-deactivate-server.dto';
+import { CreateServerDto } from './dto/create-server.dto';
+import { OrchestrateAudioDto } from './dto/orchestrate-audio.dto';
 import { SyncServerChannelsDto } from './dto/sync-server-channels.dto';
 import { UpdateServerSettingsDto } from './dto/update-server-settings.dto';
-import { OrchestrateAudioDto } from './dto/orchestrate-audio.dto';
-import type { Response } from 'express';
+import { ServerService } from './server.service';
 
 @Controller('server')
 export class ServerController {
-  constructor(private readonly serverService: ServerService) { }
+  constructor(private readonly serverService: ServerService) {}
 
   @Post()
-  create(@Body() createServerDto: CreateServerDto) {
-    return this.serverService.create(createServerDto);
+  create(@Body() dto: CreateServerDto) {
+    return this.serverService.create(dto);
   }
 
-  @Post('/search')
-  findUserServers(@Body() userServersDto: FindUserServerDto) {
-    return this.serverService.findUserServers(userServersDto);
+  @Post('search')
+  findByIds(@Body(new ParseArrayPipe({ items: String })) ids: string[]) {
+    return this.serverService.findByIds(ids);
   }
 
   @Get('active')
-  findActiveServerIds() {
-    return this.serverService.findActiveServerIds();
-  }
-
-  @Patch('deactivate')
-  deactivate(@Body() body: DeactivateServerDto) {
-    return this.serverService.deactivate(body.discordServerId);
+  findActiveIds() {
+    return this.serverService.findActiveIds();
   }
 
   @Patch('bulk-deactivate')
-  bulkDeactivate(@Body() body: BulkDeactivateServerDto) {
-    return this.serverService.bulkDeactivate(body.discordServerIds);
+  bulkDeactivate(@Body() dto: BulkDeactivateServerDto) {
+    return this.serverService.bulkDeactivate(dto.discordServerIds);
   }
 
   @Post('channels/sync')
-  syncChannels(@Body() body: SyncServerChannelsDto) {
-    return this.serverService.syncChannels(body);
+  syncChannels(@Body() dto: SyncServerChannelsDto) {
+    return this.serverService.syncChannels(dto);
   }
 
   @Post('audio/orchestrate')
   @UseInterceptors(FileInterceptor('audio'))
   orchestrateAudio(
-    @Body() body: OrchestrateAudioDto,
-    @UploadedFile() audio: { buffer: Buffer; mimetype: string; originalname: string },
+    @Body() dto: OrchestrateAudioDto,
+    @UploadedFile() audio?: { buffer: Buffer; originalname: string },
   ) {
-    return this.serverService.orchestrateAudio(body, audio);
+    if (!audio?.buffer.length) {
+      throw new BadRequestException('O áudio é obrigatório.');
+    }
+
+    return this.serverService.orchestrateAudio(
+      dto,
+      audio.buffer,
+      audio.originalname,
+    );
   }
 
   @Get(':discordServerId/channels')
   findChannels(@Param('discordServerId') discordServerId: string) {
-    return this.serverService.findChannelsByDiscordServerId(discordServerId);
+    return this.serverService.findChannels(discordServerId);
   }
 
   @Get(':discordServerId/flagged-messages')
   findFlaggedMessages(@Param('discordServerId') discordServerId: string) {
-    return this.serverService.findFlaggedMessagesByDiscordServerId(discordServerId);
+    return this.serverService.findFlaggedMessages(discordServerId);
   }
 
-  @Get(':discordServerId/flagged-messages/:flaggedMessageId/audio')
+  @Get(':discordServerId/flagged-messages/:id/audio')
   async findFlaggedMessageAudio(
     @Param('discordServerId') discordServerId: string,
-    @Param('flaggedMessageId') flaggedMessageId: string,
-    @Res() res: Response,
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    const data = await this.serverService.findFlaggedMessageAudio(discordServerId, flaggedMessageId);
+    const audio = await this.serverService.findFlaggedMessageAudio(
+      discordServerId,
+      id,
+    );
+    // Gravações antigas são MP3; as novas são Ogg/Opus.
+    const isOgg = audio.subarray(0, 4).toString() === 'OggS';
 
-    if (!data) {
-      throw new NotFoundException('Áudio da mensagem sinalizada não encontrado.');
+    const type = isOgg ? 'audio/ogg' : 'audio/mpeg';
+
+    // Sem Range o navegador não descobre a duração do Ogg nem permite avançar.
+    res.setHeader('Accept-Ranges', 'bytes');
+    const ranges = req.range(audio.length);
+    if (!Array.isArray(ranges) || ranges.length !== 1) {
+      return new StreamableFile(audio, { type, length: audio.length });
     }
 
-    const audioBuffer = Buffer.from(data.audioMp3);
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', String(audioBuffer.byteLength));
-    res.send(audioBuffer);
+    const { start, end } = ranges[0];
+    const part = audio.subarray(start, end + 1);
+    res.status(206);
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${audio.length}`);
+    return new StreamableFile(part, { type, length: part.length });
   }
 
   @Get(':discordServerId')
   findOne(@Param('discordServerId') discordServerId: string) {
-    return this.serverService.findByDiscordServerId(discordServerId);
+    return this.serverService.findOne(discordServerId);
   }
 
   @Patch(':discordServerId/settings')
   updateSettings(
     @Param('discordServerId') discordServerId: string,
-    @Body() updateServerSettingsDto: UpdateServerSettingsDto,
+    @Body() dto: UpdateServerSettingsDto,
   ) {
-    return this.serverService.updateSettings(discordServerId, updateServerSettingsDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.serverService.remove(+id);
+    return this.serverService.updateSettings(discordServerId, dto);
   }
 }

@@ -1,22 +1,25 @@
-import { Controller, Get, Req, Res, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Req, UnauthorizedException } from '@nestjs/common';
+import type { Request } from 'express';
+import { JWTService } from '../auth/jwt.service';
 import { DiscordService } from './discord.service';
-import type { Response, Request } from 'express';
 
 @Controller('discord')
 export class DiscordController {
-  constructor(private readonly discordService: DiscordService) { }
+  constructor(
+    private readonly discordService: DiscordService,
+    private readonly jwtService: JWTService,
+  ) {}
 
-  @Get('/servers')
-  async getAllManagedServers(@Req() req: Request, @Res() res: Response) {
+  @Get('servers')
+  findManagedServers(@Req() req: Request) {
+    const accessToken = this.jwtService.verify(
+      req.cookies['jwt_token'] as string,
+    );
 
-    const token = req.cookies['jwt_token']
-
-    if (!token) {
-      return res.status(HttpStatus.UNAUTHORIZED).json({ message: 'No JWT token provided' });
+    if (!accessToken) {
+      throw new UnauthorizedException('Não autorizado');
     }
 
-    const servers = await this.discordService.findAllManagedServers(token);
-    return res.status(HttpStatus.OK).json(servers);
-
+    return this.discordService.findManagedServers(accessToken);
   }
 }

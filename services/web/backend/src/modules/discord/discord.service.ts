@@ -1,44 +1,35 @@
-import { Injectable } from '@nestjs/common';
-import { request } from 'undici';
+import { BadGatewayException, Injectable } from '@nestjs/common';
 import { DiscordGuild } from './types/discord-guild.type';
-import { JWTService } from '../auth/jwt.service';
+
+const MANAGE_GUILD = 0x20n;
 
 @Injectable()
 export class DiscordService {
+  async findManagedServers(accessToken: string) {
+    const response = await fetch('https://discord.com/api/users/@me/guilds', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
 
-    constructor(private readonly jwtService: JWTService) { }
-
-    async findAllManagedServers(token: string) {
-
-        const decoded = this.jwtService.decodeJWT(token) as { access_token: string };
-        const accessToken = decoded.access_token;
-
-        const { body } = await request('https://discord.com/api/users/@me/guilds', {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${accessToken}`
-            },
-        })
-
-        const servers: DiscordGuild[] = await body.json() as DiscordGuild[];
-
-        if (!Array.isArray(servers)) {
-            console.error('Discord API returned unexpected response:', servers);
-            throw new Error('Failed to fetch servers from Discord API');
-        }
-
-        const managedServers = servers
-            .filter(server => {
-                const perms = BigInt(server.permissions);
-                return server.owner || (perms & 0x20n) === 0x20n;
-            })
-            .map(({ banner, permissions, permissions_new, features, icon, ...rest }) => ({
-                ...rest,
-                icon_url: icon
-                    ? `https://cdn.discordapp.com/icons/${rest.id}/${icon}.png?size=1024`
-                    : null,
-            }));
-
-        return managedServers;
+    if (!response.ok) {
+      throw new BadGatewayException(
+        `O Discord não devolveu os servidores (${response.status}).`,
+      );
     }
+
+    const guilds = (await response.json()) as DiscordGuild[];
+
+    return guilds
+      .filter(
+        ({ owner, permissions }) =>
+          owner || (BigInt(permissions) & MANAGE_GUILD) !== 0n,
+      )
+      .map(({ id, name, owner, icon }) => ({
+        id,
+        name,
+        owner,
+        icon_url: icon
+          ? `https://cdn.discordapp.com/icons/${id}/${icon}.png?size=1024`
+          : null,
+      }));
+  }
 }

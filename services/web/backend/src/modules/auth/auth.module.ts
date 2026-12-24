@@ -7,4 +7,4 @@ import { AuthController } from './auth.controller';
   controllers: [AuthController],
   providers: [AuthService, JWTService],
 })
-export class AuthModule { }
+export class AuthModule {}

@@ -5,11 +5,6 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ServerModule } from './modules/server/server.module';
 
 @Module({
-  imports: [
-    PrismaModule,
-    AuthModule,
-    DiscordModule,
-    ServerModule,
-  ],
+  imports: [PrismaModule, AuthModule, DiscordModule, ServerModule],
 })
 export class AppModule {}

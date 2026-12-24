@@ -1,19 +1,11 @@
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 export class UpdateServerSettingsDto {
-    @IsOptional()
-    @IsString()
-    name?: string;
+  @IsOptional()
+  @IsString()
+  name?: string;
 
-    @IsOptional()
-    @IsString()
-    discordChannelId?: string;
-
-    @IsOptional()
-    @IsString()
-    discordChannelName?: string;
-
-    @IsOptional()
-    @IsBoolean()
-    botActive?: boolean;
+  @IsOptional()
+  @IsString()
+  discordChannelId?: string | null;
 }

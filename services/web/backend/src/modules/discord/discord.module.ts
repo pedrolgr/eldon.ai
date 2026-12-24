@@ -7,4 +7,4 @@ import { JWTService } from '../auth/jwt.service';
   controllers: [DiscordController],
   providers: [DiscordService, JWTService],
 })
-export class DiscordModule { }
+export class DiscordModule {}

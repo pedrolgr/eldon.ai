@@ -1,14 +1,14 @@
-import { IsString, IsDate } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsDate, IsString } from 'class-validator';
 
 export class CreateServerDto {
+  @IsString()
+  discordServerId: string;
 
-    @IsString()
-    discordServerId: string;
+  @IsString()
+  name: string;
 
-    @IsString()
-    name: string;
-
-    @IsDate()
-    botAddedAt: Date;
-
+  @Type(() => Date)
+  @IsDate()
+  botAddedAt: Date;
 }

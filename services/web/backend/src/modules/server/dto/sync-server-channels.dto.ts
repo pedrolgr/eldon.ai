@@ -1,34 +1,40 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsInt, IsOptional, IsString, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsInt,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
 
 export class SyncServerChannelDto {
-    @IsString()
-    id: string;
+  @IsString()
+  id: string;
 
-    @IsString()
-    name: string;
+  @IsString()
+  name: string;
 
-    @IsInt()
-    type: number;
+  @IsInt()
+  type: number;
 
-    @IsOptional()
-    @IsInt()
-    position?: number;
+  @IsOptional()
+  @IsInt()
+  position?: number;
 
-    @IsOptional()
-    @IsString()
-    parentId?: string | null;
+  @IsOptional()
+  @IsString()
+  parentId?: string | null;
 }
 
 export class SyncServerChannelsDto {
-    @IsString()
-    discordServerId: string;
+  @IsString()
+  discordServerId: string;
 
-    @IsString()
-    name: string;
+  @IsString()
+  name: string;
 
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => SyncServerChannelDto)
-    channels: SyncServerChannelDto[];
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SyncServerChannelDto)
+  channels: SyncServerChannelDto[];
 }
