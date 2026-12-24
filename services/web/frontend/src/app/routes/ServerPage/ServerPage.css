@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 22px;
-  margin-block: 14px 44px;
+  margin-block: 14px 32px;
 }
 
 .server-head h1 { font-size: clamp(2rem, 4.5vw, 3rem); overflow-wrap: anywhere; }
@@ -49,6 +49,27 @@
 }
 
 .server h2 { font-size: 1.625rem; }
+
+.server-tabs {
+  display: flex;
+  gap: 28px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+}
+
+.server-tabs a {
+  margin-bottom: -1px;
+  padding-block: 12px;
+  border-bottom: 3px solid transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1875rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.server-tabs a:hover { color: var(--text); }
+.server-tabs a[aria-current] { border-color: var(--beacon); color: var(--text); }
 
 /* Clips set aside */
 .flagged-head {
@@ -82,6 +103,7 @@
 .flagged-empty { display: flex; align-items: center; gap: 28px; }
 .flagged-empty h3 { margin-bottom: 8px; font-size: 1.5rem; }
 .flagged-empty p { max-width: 32em; color: var(--text-muted); }
+.flagged-list .is-mistake .record-text { color: var(--text-muted); text-decoration: line-through; }
 
 /* Watch post */
 .post { display: grid; }
@@ -94,33 +116,6 @@
 }
 
 .post label { margin-bottom: 6px; font-weight: 600; }
-
-.post-select { position: relative; }
-
-.post-select svg {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  pointer-events: none;
-  color: var(--text-muted);
-}
-
-.post-select svg:last-child { right: 14px; left: auto; }
-
-.post-select select {
-  width: 100%;
-  height: 48px;
-  padding: 0 44px;
-  border: 1.5px solid rgb(165 191 191 / 0.4);
-  border-radius: var(--radius);
-  background: var(--night-900);
-  text-overflow: ellipsis;
-  appearance: none;
-  cursor: pointer;
-}
-
-.post-select select:hover:not(:disabled) { border-color: var(--text); }
-.post-select select:disabled { cursor: not-allowed; color: var(--text-muted); }
 
 .post-hint {
   margin-block: 10px 20px;

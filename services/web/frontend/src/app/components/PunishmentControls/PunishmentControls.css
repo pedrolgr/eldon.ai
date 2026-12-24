@@ -1,0 +1,42 @@
+.punishments { display: grid; gap: 10px; }
+
+.flagged-list .punishment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 44px;
+  padding: 8px 0 8px 14px;
+  border: 0;
+  border-left: 4px solid var(--beacon);
+}
+
+.flagged-list .punishment.is-over { border-color: var(--night-600); }
+.flagged-list .punishment.is-failed { border-color: var(--ember); }
+
+.punishment strong { font-family: var(--font-display); }
+.punishment span { color: var(--text-muted); }
+
+.text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-button:hover:not(:disabled) { color: var(--beacon-bright); }
+.text-button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.punish-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+.punish-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--night-800);
+}

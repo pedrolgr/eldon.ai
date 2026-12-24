@@ -58,7 +58,7 @@ export function SetupDemo() {
             <span className="setup-chat-avatar" aria-hidden="true" />
             <span>
               <strong>{setup.chatUser}</strong>
-              <code>!start</code>
+              <code>/eldon entrar</code>
             </span>
           </p>
           <p className={seen(6)}>

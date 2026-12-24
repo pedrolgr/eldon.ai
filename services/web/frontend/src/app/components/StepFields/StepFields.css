@@ -1,0 +1,32 @@
+.step-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.step-fields .select:first-child { flex: 1 1 220px; }
+
+.step-duration { display: flex; gap: 10px; }
+.step-duration .select { width: 130px; }
+
+.number-input {
+  width: 84px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid rgb(165 191 191 / 0.4);
+  border-radius: var(--radius);
+  background: var(--night-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.number-input:hover:not(:disabled) { border-color: var(--text); }
+.number-input[aria-invalid='true'] { border-color: var(--ember); }
+.number-input:disabled { color: var(--text-muted); cursor: not-allowed; }
+
+.step-hint {
+  flex-basis: 100%;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
