@@ -1,13 +1,14 @@
 <!doctype html>
 <!--
-  Fonte das imagens do README. Para gerar de novo, rode na raiz do repositório
+  Fonte das imagens dos READMEs. Os textos de cada idioma ficam no fim deste arquivo.
+  Para gerar de novo, rode na raiz do repositório
   (exige as dependências do front-end instaladas, por causa das fontes):
 
-  for id in capa registro caminho posto; do
+  for lang in en pt-BR es; do for id in capa registro caminho posto; do
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
       --allow-file-access-from-files --force-device-scale-factor=2 --window-size=1280,600 \
-      --screenshot="docs/$id.png" "file://$PWD/docs/arte/imagens.html#$id"
-  done
+      --screenshot="$PWD/docs/$lang/$id.png" "file://$PWD/docs/arte/imagens.html?lang=$lang#$id"
+  done; done
 
   O banner do Discord tem outro tamanho (680x240, gerado em 4080x1440):
 
@@ -15,7 +16,7 @@
     --allow-file-access-from-files --force-device-scale-factor=6 --window-size=680,240 \
     --screenshot="docs/eldon-banner.png" "file://$PWD/docs/arte/imagens.html#banner"
 
-  registro.png e posto.png são recortes do painel real com dados fictícios.
+  Os cartões de registro e posto reproduzem o painel, com dados fictícios.
 -->
 <html lang="pt-BR">
 <meta charset="utf-8" />
@@ -42,11 +43,32 @@
   #banner svg { display: block; }
   #banner h2 { position: absolute; left: 34px; top: 30px; font-size: 41px; line-height: 1.02; }
 
-  #registro .panel { position: absolute; left: 588px; top: 141px; width: 620px; padding: 0; border-radius: 26px; overflow: hidden; }
-  #registro .panel img { display: block; width: 100%; }
+  .panel { position: absolute; top: 50%; border-radius: 26px; transform: translateY(-50%); }
+  .panel svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  #posto .panel { position: absolute; left: 660px; top: 50%; width: 548px; padding: 40px 44px 28px; border-radius: 26px; background: #0d2f39; transform: translateY(-50%); }
-  #posto .panel img { display: block; width: 100%; }
+  #registro .panel { left: 588px; width: 620px; padding: 32px 28px 30px; background: #123f4a; font-size: 21px; color: #a5bfbf; }
+  #registro .head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; }
+  #registro .panel h3 { font-size: 25px; letter-spacing: 0; color: #eaf3f0; }
+  #registro .channel { display: inline-flex; align-items: center; gap: 9px; }
+  #registro .tag { padding: 1px 12px; border-radius: 8px; background: #1b525c; font-size: 18px; color: #eaf3f0; }
+  #registro .when { width: 100%; font-variant-numeric: tabular-nums; }
+  #registro .quote { margin-block: 22px; font-size: 26px; color: #eaf3f0; }
+  #registro mark { padding: 2px 6px; border-radius: 6px; background: #ff7a4f; color: #08222b; }
+  #registro .panel strong { color: #eaf3f0; }
+  #registro .player { display: flex; align-items: center; gap: 16px; margin-top: 24px; font-variant-numeric: tabular-nums; }
+  #registro .play { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #ffc93c; color: #08222b; }
+  #registro .track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(to right, #ffc93c 41%, #1b525c 41%); }
+  #registro .track::after { content: ''; position: absolute; left: calc(41% - 9px); top: -5px; width: 18px; height: 18px; border-radius: 50%; background: #eaf3f0; }
+
+  #posto { background: #1d5f66; }
+  #posto .panel { left: 660px; width: 548px; padding: 40px 44px 44px; background: #0c2f3a; font-size: 21px; }
+  #posto .panel h3 { margin-bottom: 26px; font-size: 38px; line-height: 1.1; }
+  #posto .label { font-weight: 600; font-size: 22px; }
+  #posto .select { display: flex; align-items: center; gap: 18px; height: 68px; margin-block: 10px 16px; padding-inline: 22px; border: 1.5px solid #35525a; border-radius: 14px; background: #08222b; font-size: 22px; }
+  #posto .select svg { color: #a5bfbf; }
+  #posto .select svg:last-child { margin-left: auto; }
+  #posto .hint { color: #a5bfbf; }
+  #posto .save { margin-top: 28px; padding-block: 15px; border-radius: 14px; background: #ffc93c; font: 700 24px/1.4 'National Park Variable', sans-serif; text-align: center; color: #08222b; }
 
   #caminho h2 { position: absolute; left: 72px; top: 64px; width: 460px; }
   #caminho ol { position: absolute; inset: 0 56px 0 72px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; list-style: none; color: #ebf4f1; }
@@ -65,16 +87,30 @@
   </svg>
   <div class="copy">
     <h1>Eldon</h1>
-    <p>O vigia da sua call no Discord. Ouve, transcreve e separa o que passou do limite.</p>
+    <p data-t="tagline"></p>
   </div>
 </section>
 
 <section id="registro">
   <div class="copy">
-    <h2>A ofensa falada também deixa registro</h2>
-    <p>Quem disse, onde, quando, o motivo e o áudio para conferir.</p>
+    <h2 data-t="recordTitle"></h2>
+    <p data-t="recordText"></p>
   </div>
-  <div class="panel"><img src="registro.png" alt="" /></div>
+  <div class="panel">
+    <div class="head">
+      <h3>rafa_mid</h3>
+      <span class="channel"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="M15.5 9.5a4 4 0 0 1 0 5M18.5 7a8 8 0 0 1 0 10" /></svg><span data-t="channel"></span></span>
+      <span class="tag" data-t="tag"></span>
+      <span class="when" data-t="when"></span>
+    </div>
+    <p class="quote" data-t="quote"></p>
+    <p data-t="reason"></p>
+    <div class="player">
+      <span class="play"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10-6.5Z" /></svg></span>
+      <span class="track"></span>
+      <span>0:01 / 0:03</span>
+    </div>
+  </div>
 </section>
 
 <section id="caminho" class="day">
@@ -84,21 +120,31 @@
   <svg class="scene" style="left: 0; top: 0" width="1280" height="600">
     <path fill="#0d2f39" d="M0 366C130 366 230 306 370 300S540 250 690 242 850 194 990 186 1140 158 1280 156V600H0Z" />
   </svg>
-  <h2>O caminho de uma frase</h2>
+  <h2 data-t="pathTitle"></h2>
   <ol>
-    <li style="padding-top: 396px"><h3>Ouve</h3><p>Grava cada pessoa em trechos de até 9 segundos.</p></li>
-    <li style="padding-top: 336px"><h3>Transcreve</h3><p>O Whisper transforma o áudio em texto.</p></li>
-    <li style="padding-top: 280px"><h3>Avalia</h3><p>Um modelo decide se é impróprio para menores.</p></li>
-    <li style="padding-top: 226px"><h3 style="color: #ffc93c">Acende o farol</h3><p>Só o que é impróprio fica salvo no painel.</p></li>
+    <li style="padding-top: 396px"><h3 data-t="listen"></h3><p data-t="listenText"></p></li>
+    <li style="padding-top: 336px"><h3 data-t="transcribe"></h3><p data-t="transcribeText"></p></li>
+    <li style="padding-top: 280px"><h3 data-t="weigh"></h3><p data-t="weighText"></p></li>
+    <li style="padding-top: 226px"><h3 style="color: #ffc93c" data-t="light"></h3><p data-t="lightText"></p></li>
   </ol>
 </section>
 
-<section id="posto" style="background: #1d5f66">
+<section id="posto">
   <div class="copy">
-    <h2>Você escolhe o posto</h2>
-    <p>Defina o canal no painel, digite <b>!start</b> no servidor e o Eldon entra na call.</p>
+    <h2 data-t="postTitle"></h2>
+    <p data-t="postText"></p>
   </div>
-  <div class="panel"><img src="posto.png" alt="" /></div>
+  <div class="panel">
+    <h3 data-t="post"></h3>
+    <p class="label" data-t="voiceChannel"></p>
+    <div class="select">
+      <svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="M15.5 9.5a4 4 0 0 1 0 5M18.5 7a8 8 0 0 1 0 10" /></svg>
+      <span data-t="channel"></span>
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+    </div>
+    <p class="hint" data-t="hint"></p>
+    <p class="save" data-t="save"></p>
+  </div>
 </section>
 
 <!-- O avatar do perfil cobre o canto inferior esquerdo: nada importante ali. -->
@@ -124,4 +170,87 @@
   </svg>
   <h2>Sua call<br />tem um vigia</h2>
 </section>
+
+<script>
+  const texts = {
+    en: {
+      tagline: 'The lookout for your Discord calls. It listens, transcribes and sets aside whatever crosses the line.',
+      recordTitle: 'Spoken abuse leaves a record too',
+      recordText: 'Who said it, where, when, the reason, and the audio to check.',
+      channel: 'Hangout',
+      tag: 'Insult',
+      when: '12/23/26, 11:41 PM',
+      quote: 'Shut up, you <mark>idiot</mark>, get off this server.',
+      reason: '<strong>Reason:</strong> Direct insult aimed at another person.',
+      pathTitle: 'The path of a sentence',
+      listen: 'Listens',
+      listenText: 'Records each person in clips of up to 9&nbsp;seconds.',
+      transcribe: 'Transcribes',
+      transcribeText: 'Whisper turns the audio into text.',
+      weigh: 'Weighs it',
+      weighText: 'A model decides if it is unsuitable for minors.',
+      light: 'Lights the beacon',
+      lightText: 'Only unsuitable clips are saved to the dashboard.',
+      postTitle: 'You choose the watch post',
+      postText: 'Set the channel in the dashboard, use <b>/eldon&nbsp;entrar</b> in the server and Eldon joins the call.',
+      post: 'Watch post',
+      voiceChannel: 'Voice channel',
+      hint: 'Eldon joins this channel when someone uses /eldon&nbsp;entrar in the server.',
+      save: 'Save channel',
+    },
+    'pt-BR': {
+      tagline: 'O vigia da sua call no Discord. Ouve, transcreve e separa o que passou do limite.',
+      recordTitle: 'A ofensa falada também deixa registro',
+      recordText: 'Quem disse, onde, quando, o motivo e o áudio para conferir.',
+      channel: 'Resenha',
+      tag: 'Insulto',
+      when: '23/12/2026, 23:41',
+      quote: 'Cala a boca, seu <mark>otário</mark>, sai do servidor.',
+      reason: '<strong>Motivo:</strong> Ofensa direta a outro participante.',
+      pathTitle: 'O caminho de uma frase',
+      listen: 'Ouve',
+      listenText: 'Grava cada pessoa em trechos de até 9&nbsp;segundos.',
+      transcribe: 'Transcreve',
+      transcribeText: 'O Whisper transforma o áudio em texto.',
+      weigh: 'Avalia',
+      weighText: 'Um modelo decide se é impróprio para menores.',
+      light: 'Acende o farol',
+      lightText: 'Só o que é impróprio fica salvo no painel.',
+      postTitle: 'Você escolhe o posto',
+      postText: 'Defina o canal no painel, use <b>/eldon&nbsp;entrar</b> no servidor e o Eldon entra na call.',
+      post: 'Posto de vigia',
+      voiceChannel: 'Canal de voz',
+      hint: 'O Eldon entra neste canal quando alguém usa /eldon&nbsp;entrar no servidor.',
+      save: 'Salvar canal',
+    },
+    es: {
+      tagline: 'El vigía de tus llamadas en Discord. Escucha, transcribe y aparta lo que pasa de la raya.',
+      recordTitle: 'Lo hablado también deja registro',
+      recordText: 'Quién lo dijo, dónde, cuándo, el motivo y el audio para comprobarlo.',
+      channel: 'Charla',
+      tag: 'Insulto',
+      when: '23/12/26, 23:41',
+      quote: 'Cállate, <mark>idiota</mark>, sal del servidor.',
+      reason: '<strong>Motivo:</strong> Insulto directo a otro participante.',
+      pathTitle: 'El camino de una frase',
+      listen: 'Escucha',
+      listenText: 'Graba a cada persona en fragmentos de hasta 9&nbsp;segundos.',
+      transcribe: 'Transcribe',
+      transcribeText: 'Whisper convierte el audio en texto.',
+      weigh: 'Evalúa',
+      weighText: 'Un modelo decide si es inapropiado para menores.',
+      light: 'Enciende el faro',
+      lightText: 'Solo lo inapropiado se guarda en el panel.',
+      postTitle: 'Tú eliges el puesto',
+      postText: 'Define el canal en el panel, usa <b>/eldon&nbsp;entrar</b> en el servidor y Eldon entra en la llamada.',
+      post: 'Puesto de vigía',
+      voiceChannel: 'Canal de voz',
+      hint: 'Eldon entra en este canal cuando alguien usa /eldon&nbsp;entrar en el servidor.',
+      save: 'Guardar canal',
+    },
+  };
+  const lang = new URLSearchParams(location.search).get('lang') ?? 'pt-BR';
+  document.documentElement.lang = lang;
+  for (const element of document.querySelectorAll('[data-t]')) element.innerHTML = texts[lang][element.dataset.t];
+</script>
 </html>

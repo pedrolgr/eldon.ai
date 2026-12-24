@@ -1,107 +1,116 @@
 <p align="center">
-  <img src="docs/capa.png" alt="Eldon, o vigia da sua call no Discord: uma colina escura com dois olhos amarelos e um farol aceso no topo" width="100%">
+  <img src="docs/en/capa.png" alt="Eldon, the lookout for your Discord calls: a dark hill with two yellow eyes and a lit beacon on top" width="100%">
 </p>
 
 <p align="center">
-  Bot do Discord que ouve canais de voz, transcreve as conversas em português<br>
-  e sinaliza falas impróprias para menores de 18 anos, quase em tempo real.
+  <b>English</b> ·
+  <a href="README.pt-BR.md">Português</a> ·
+  <a href="README.es.md">Español</a>
 </p>
 
 <p align="center">
-  <a href="#o-que-ele-faz">O que ele faz</a> ·
-  <a href="#punições">Punições</a> ·
-  <a href="#como-funciona">Como funciona</a> ·
-  <a href="#como-rodar">Como rodar</a> ·
-  <a href="#segurança">Segurança</a> ·
-  <a href="#ajustes">Ajustes</a> ·
-  <a href="#testes">Testes</a>
+  A Discord bot that listens to voice channels, transcribes conversations in Portuguese<br>
+  and flags speech unsuitable for under-18s, in near real time.
 </p>
 
-## O que ele faz
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#punishments">Punishments</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#tuning">Tuning</a> ·
+  <a href="#tests">Tests</a>
+</p>
 
-<img src="docs/registro.png" alt="Uma fala sinalizada no painel, com autor, canal, data, a palavra ofensiva destacada, o motivo e o áudio" width="100%">
+> [!NOTE]
+> Eldon only understands calls in **Portuguese** for now. The dashboard is available in English and Portuguese; the bot's commands and messages on Discord are in Portuguese. The examples in the images are translated.
 
-No chat de texto, a mensagem fica lá para a moderação ler. Na call, a fala some assim que termina. O Eldon guarda as falas que passaram do limite, com o texto, o motivo e o áudio, para um moderador ouvir e decidir o que fazer. Se você quiser, ele também [avisa ou pune](#punições) sozinho.
+## What it does
 
-<img src="docs/posto.png" alt="Escolha do canal de voz no painel, com o botão Salvar canal" width="100%">
+<img src="docs/en/registro.png" alt="A flagged sentence in the dashboard, with the speaker, channel, category, date, the offensive word highlighted, the reason and the audio" width="100%">
 
-Quem é dono ou gerencia o servidor entra no painel com a conta do Discord e escolhe o canal que o bot vai acompanhar. Depois, é só usar os comandos no servidor:
+In a text chat, the message stays there for moderators to read. On a call, speech is gone as soon as it ends. Eldon keeps whatever crossed the line, with the text, the reason and the audio, so a moderator can listen and decide what to do. If you want, it can also [warn or punish](#punishments) on its own.
 
-| Comando | O que faz |
+<img src="docs/en/posto.png" alt="Choosing the voice channel in the dashboard, with the Save channel button" width="100%">
+
+Whoever owns or manages the server logs in to the dashboard with their Discord account and picks the channel the bot will watch. After that, just use the commands in the server:
+
+| Command | What it does |
 |---|---|
-| `/eldon entrar` | Entra no canal de voz escolhido no painel |
-| `/eldon sair` | Sai do canal de voz |
+| `/eldon entrar` | Joins the voice channel chosen in the dashboard |
+| `/eldon sair` | Leaves the voice channel |
 
-De início, os comandos aparecem para quem tem a permissão **Gerenciar servidor**; dá para mudar em **Configurações do servidor > Integrações**. O `!start` continua funcionando, para qualquer pessoa.
+At first, the commands show up for people with the **Manage Server** permission; you can change that in **Server Settings > Integrations**. `!start` still works, for anyone.
 
-## Punições
+## Punishments
 
-Na aba **Regras** do painel, você escolhe o que o Eldon faz sozinho:
+In the dashboard's **Rules** tab, you choose what Eldon does on its own:
 
-- **Só registrar:** guarda o trecho e não avisa ninguém. É como ele vem.
-- **Alertar:** quem passou do limite recebe um aviso.
-- **Punir:** aplica as etapas que você montar, uma para cada vez que a mesma pessoa passa do limite.
+- **Only record:** keeps the clip and notifies nobody. This is the default.
+- **Warn:** whoever crossed the line gets a notice.
+- **Punish:** applies the steps you set up, one for each time the same person crosses the line.
 
-| Punição | O que acontece | Permissão no Discord |
+| Punishment | What happens | Discord permission |
 |---|---|---|
-| Alertar | Só o aviso | Nenhuma |
-| Silenciar na call | Fica na call sem voz, pelo tempo que você digitar | Silenciar membros |
-| Tirar da call | Sai da call, mas pode voltar | Mover membros |
-| Colocar de castigo | Não fala nem escreve, por até 28 dias | Colocar membros de castigo |
-| Expulsar | Sai do servidor, mas pode voltar com um convite | Expulsar membros |
-| Expulsar por um tempo | É banido e desbanido quando o tempo acaba | Banir membros |
-| Banir | Não volta até alguém desfazer | Banir membros |
+| Warn | Just the notice | None |
+| Mute in the call | Stays in the call without a voice, for as long as you set | Mute Members |
+| Remove from the call | Leaves the call, but can come back | Move Members |
+| Time out | Can't speak or type, for up to 28 days | Timeout Members |
+| Kick | Leaves the server, but can return with an invite | Kick Members |
+| Kick for a while | Is banned, then unbanned when time runs out | Ban Members |
+| Ban | Can't return until someone undoes it | Ban Members |
 
-- **Quem conta:** você escolhe os tipos de fala e os cargos que ficam de fora. Dono, administradores e bots nunca são punidos automaticamente. Falas da mesma pessoa em menos de 30 segundos valem como uma vez só.
-- **Expulsar** não pode ser usado duas vezes seguidas com a mesma pessoa.
-- **À mão:** em cada registro dá para punir, desfazer o que ainda vale ou marcar que foi engano, o que tira a fala da contagem.
-- **Avisos:** na conversa da call, por mensagem direta e em um canal da moderação.
+- **Who counts:** you choose the kinds of speech and the roles that are left out. The owner, administrators and bots are never punished automatically. Lines from the same person within 30 seconds count as one.
+- **Kick** can't be used twice in a row on the same person.
+- **By hand:** on each record you can punish, undo whatever is still in force, or mark it as a mistake, which takes the line out of the count.
+- **Notices:** in the call's chat, by direct message and in a moderation channel.
 
-O cargo do Eldon precisa estar acima dos cargos de quem ele vai punir. Uma pessoa só consegue punir pelo painel com o que ela mesma já pode fazer no Discord.
+Eldon's role must be above the roles of the people it will punish. From the dashboard, a person can only apply punishments they could already apply on Discord themselves.
 
-O Eldon guarda no banco a hora em que cada punição acaba e agenda o fim para aquele momento. Se ele estiver desligado nessa hora, a voz ou o banimento só é liberado quando você o ligar de novo.
+Eldon stores the time each punishment ends in the database and schedules its end for that moment. If it is off at that time, the voice or the ban is only released when you turn it back on.
 
-## Como funciona
+## How it works
 
-<img src="docs/caminho.png" alt="O caminho de uma frase: ouve, transcreve, avalia e acende o farol" width="100%">
+<img src="docs/en/caminho.png" alt="The path of a sentence: listens, transcribes, weighs it and lights the beacon" width="100%">
 
 ```
-Discord ──Opus──> bot ──Ogg/Opus──> back-end ──> Groq Whisper ──> Groq LLM ──> Postgres ──> front-end
+Discord ──Opus──> bot ──Ogg/Opus──> back end ──> Groq Whisper ──> Groq LLM ──> Postgres ──> front end
 ```
 
-1. O bot grava cada pessoa separadamente e fecha o trecho após 100 ms de silêncio ou 9 s de fala contínua. Trechos com menos de 0,5 s são ignorados.
-2. Os pacotes Opus do Discord são embalados em um arquivo Ogg, sem recodificar o áudio.
-3. O back-end transcreve com `whisper-large-v3-turbo` e classifica com `openai/gpt-oss-20b`.
-4. Só falas sinalizadas são salvas no banco, com texto, motivo e áudio.
-5. Se as regras mandarem punir, a API avisa o bot por uma conexão que ele mantém aberta, e o bot aplica no Discord. As punições feitas no painel seguem o mesmo caminho.
+1. The bot records each person separately and closes the clip after 100 ms of silence or 9 s of continuous speech. Clips shorter than 0.5 s are ignored.
+2. Discord's Opus packets are wrapped in an Ogg file, without re-encoding the audio.
+3. The back end transcribes with `whisper-large-v3-turbo` and classifies with `openai/gpt-oss-20b`.
+4. Only flagged speech is saved to the database, with its text, reason and audio.
+5. If the rules call for a punishment, the API tells the bot through a connection the bot keeps open, and the bot applies it on Discord. Punishments made in the dashboard follow the same path.
 
-O áudio de todos os trechos é enviado à [Groq](https://groq.com) para ser transcrito. Avise os participantes de que a call está sendo ouvida.
+The audio of every clip is sent to [Groq](https://groq.com) to be transcribed. Let participants know that the call is being listened to.
 
-## Estrutura
+## Structure
 
-| Pasta | O que é |
+| Folder | What it is |
 |---|---|
-| `services/bot` | Bot do Discord |
-| `services/web/backend` | API em NestJS, com Prisma e Postgres |
-| `services/web/frontend` | Painel em React |
-| `services/ml` | Experimento com Whisper local, fora do fluxo atual |
-| `docs` | Imagens deste README e o arquivo que as gera |
+| `services/bot` | Discord bot |
+| `services/web/backend` | NestJS API, with Prisma and Postgres |
+| `services/web/frontend` | React dashboard |
+| `services/ml` | Experiment with a local Whisper, outside the current flow |
+| `docs` | Images for the READMEs and the file that generates them |
 
-## Como rodar
+## Getting started
 
-O Eldon roda na sua máquina: o bot, a API, o painel e o banco são seus. Você precisa de:
+Eldon runs on your machine: the bot, the API, the dashboard and the database are yours. You need:
 
-- Node.js 22.12 ou superior
-- um banco Postgres vazio
-- uma chave da [Groq](https://console.groq.com/keys)
-- uma aplicação no [Discord](https://discord.com/developers/applications)
+- Node.js 22.12 or later
+- an empty Postgres database
+- a [Groq](https://console.groq.com/keys) key
+- a [Discord](https://discord.com/developers/applications) application
 
-**1. Configure a aplicação no Discord**
+**1. Set up the application on Discord**
 
-- Na aba **OAuth2**, cadastre o redirect `http://localhost:3000/api/auth/discord/redirect` e copie o Client ID e o Client Secret.
-- Na aba **Bot**, ative o **Message Content Intent** e copie o token.
+- In the **OAuth2** tab, add the redirect `http://localhost:3000/api/auth/discord/redirect` and copy the Client ID and Client Secret.
+- In the **Bot** tab, turn on the **Message Content Intent** and copy the token.
 
-**2. Instale e gere o `.env`**
+**2. Install and generate the `.env`**
 
 ```bash
 npm install
@@ -111,53 +120,53 @@ npm install
 npm run setup
 ```
 
-O `setup` instala os três serviços, cria um único `.env` na raiz com os segredos já gerados e diz o que falta preencher. Pode rodar de novo quando quiser: ele não altera o que já está preenchido.
+`setup` installs the three services, creates a single `.env` at the root with the secrets already generated, and tells you what is left to fill in (its messages are in Portuguese: "Falta preencher no .env" lists the missing variables). Run it again whenever you like: it doesn't change what is already filled in.
 
-**3. Inicie tudo**
+**3. Start everything**
 
 ```bash
 npm run dev
 ```
 
-Abra `http://localhost:5173`, entre com o Discord e use **Convidar o Eldon**. Depois, escolha o canal de voz no painel e use `/eldon entrar` no servidor.
+Open `http://localhost:5173`, log in with Discord and use **Invite Eldon**. Then pick the voice channel in the dashboard and use `/eldon entrar` in the server.
 
-No plano gratuito, a Groq limita a quantidade de falas por minuto e por dia; o que passar do limite não é avaliado. Veja [os limites da sua conta](https://console.groq.com/settings/limits).
+On the free plan, Groq limits the amount of speech per minute and per day; anything over the limit isn't evaluated. See [your account's limits](https://console.groq.com/settings/limits).
 
 <details>
-<summary><b>Variáveis do <code>.env</code></b></summary>
+<summary><b><code>.env</code> variables</b></summary>
 
-| Variável | O que é |
+| Variable | What it is |
 |---|---|
-| `CLIENT_ID`, `CLIENT_SECRET` | Credenciais da aba OAuth2 no Discord |
-| `DISCORD_TOKEN` | Token da aba Bot no Discord |
-| `GROQ_API_KEY` | Chave da Groq |
-| `DATABASE_URL` | Conexão com o Postgres |
-| `JWT_SECRET` | Assina a sessão do painel. Gerado pelo `setup` |
-| `BOT_API_KEY` | Chave que o bot usa para falar com a API. Gerada pelo `setup` |
-| `API_URL` | Endereço da API. Padrão: `http://localhost:3000` |
-| `FRONTEND_URL` | Endereço do painel. Padrão: `http://localhost:5173` |
-| `HOST` | Opcional. Endereço em que a API escuta. Padrão: `127.0.0.1` |
+| `CLIENT_ID`, `CLIENT_SECRET` | Credentials from the OAuth2 tab on Discord |
+| `DISCORD_TOKEN` | Token from the Bot tab on Discord |
+| `GROQ_API_KEY` | Groq key |
+| `DATABASE_URL` | Postgres connection |
+| `JWT_SECRET` | Signs the dashboard session. Generated by `setup` |
+| `BOT_API_KEY` | Key the bot uses to talk to the API. Generated by `setup` |
+| `API_URL` | API address. Default: `http://localhost:3000` |
+| `FRONTEND_URL` | Dashboard address. Default: `http://localhost:5173` |
+| `HOST` | Optional. Address the API listens on. Default: `127.0.0.1` |
 
 </details>
 
-## Segurança
+## Security
 
-- A API só atende a própria máquina. Para abrir à rede, defina `HOST=0.0.0.0`, use HTTPS e ajuste `API_URL`, `FRONTEND_URL` e o redirect no Discord.
-- O login com o Discord existe para mostrar a cada pessoa só os servidores que ela gerencia. O Eldon pede apenas a permissão `guilds`, que lista os servidores.
-- As falas, os áudios e as regras de um servidor só abrem para quem o gerencia, e só o bot envia áudio para a API.
-- O `.env` guarda o token do bot e as chaves. Ele está no `.gitignore`; não o publique.
+- The API only serves your own machine. To open it to the network, set `HOST=0.0.0.0`, use HTTPS and adjust `API_URL`, `FRONTEND_URL` and the redirect on Discord.
+- Discord login exists to show each person only the servers they manage. Eldon asks only for the `guilds` permission, which lists servers.
+- A server's flagged speech, audio and rules only open for those who manage it, and only the bot sends audio to the API.
+- The `.env` holds the bot token and the keys. It is in `.gitignore`; don't publish it.
 
-## Ajustes
+## Tuning
 
-- **Modelos e prompt:** constantes no topo de `services/web/backend/src/modules/server/moderation.service.ts`. Se a precisão da transcrição importar mais que custo e velocidade, use `whisper-large-v3`.
-- **Tamanho dos trechos:** constantes no topo de `services/bot/src/voiceRecorder.ts`.
-- **Contagem das punições:** constantes no topo de `services/web/backend/src/modules/server/punishment.service.ts`.
-- **Tempos:** o back-end registra a duração do Whisper e da LLM a cada fala, e o bot registra o total.
+- **Models and prompt:** constants at the top of `services/web/backend/src/modules/server/moderation.service.ts`. If transcription accuracy matters more than cost and speed, use `whisper-large-v3`.
+- **Clip length:** constants at the top of `services/bot/src/voiceRecorder.ts`.
+- **Punishment count:** constants at the top of `services/web/backend/src/modules/server/punishment.service.ts`.
+- **Timings:** the back end logs how long Whisper and the LLM take for each clip, and the bot logs the total.
 
-## Testes
+## Tests
 
-Rode `npm test` na raiz.
+Run `npm test` at the root.
 
-## Licença
+## License
 
 [MIT](LICENSE).
