@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Bot do Discord que ouve canais de voz, transcreve as conversas em português<br>
+  Bot do Discord que ouve canais de voz, transcreve as conversas em português ou inglês<br>
   e sinaliza falas impróprias para menores de 18 anos, quase em tempo real.
 </p>
 
@@ -129,6 +129,20 @@ Abra `http://localhost:5173`, entre com o Discord e use **Convidar o Eldon**. De
 
 No plano gratuito, a Groq limita a quantidade de falas por minuto e por dia; o que passar do limite não é avaliado. Veja [os limites da sua conta](https://console.groq.com/settings/limits).
 
+### Idioma da call
+
+A variável `VOICE_LANGUAGE`, no `.env`, define o que o Eldon ouve em todos os servidores da sua instalação:
+
+| Valor | O que ele ouve |
+|---|---|
+| `pt` | Português. É como ele vem |
+| `en` | Inglês |
+| `auto` | Português e inglês: o idioma de cada fala é reconhecido na hora |
+
+Essa configuração é do Eldon, e não há nada para mudar na sua conta da Groq: o Whisper que roda lá entende vários idiomas, e é o Eldon que diz qual esperar. Se todos na call falam o mesmo idioma, prefira `pt` ou `en`: segundo a [Groq](https://console.groq.com/docs/speech-to-text), informar o idioma melhora a precisão e a velocidade.
+
+Reinicie o `npm run dev` depois de mudar. Se o seu `.env` ainda não tem essa linha, adicione-a ou rode `npm run setup` de novo.
+
 <details>
 <summary><b>Variáveis do <code>.env</code></b></summary>
 
@@ -137,6 +151,7 @@ No plano gratuito, a Groq limita a quantidade de falas por minuto e por dia; o q
 | `CLIENT_ID`, `CLIENT_SECRET` | Credenciais da aba OAuth2 no Discord |
 | `DISCORD_TOKEN` | Token da aba Bot no Discord |
 | `GROQ_API_KEY` | Chave da Groq |
+| `VOICE_LANGUAGE` | [Idioma da call](#idioma-da-call): `pt`, `en` ou `auto`. Padrão: `pt` |
 | `DATABASE_URL` | Conexão com o Postgres |
 | `JWT_SECRET` | Assina a sessão do painel. Gerado pelo `setup` |
 | `BOT_API_KEY` | Chave que o bot usa para falar com a API. Gerada pelo `setup` |
@@ -155,7 +170,7 @@ No plano gratuito, a Groq limita a quantidade de falas por minuto e por dia; o q
 
 ## Ajustes
 
-- **Modelos e prompt:** constantes no topo de `services/web/backend/src/modules/server/moderation.service.ts`. Se a precisão da transcrição importar mais que custo e velocidade, use `whisper-large-v3`.
+- **Modelos e prompts (um por idioma):** constantes no topo de `services/web/backend/src/modules/server/moderation.service.ts`. Se a precisão da transcrição importar mais que custo e velocidade, use `whisper-large-v3`.
 - **Tamanho dos trechos:** constantes no topo de `services/bot/src/voiceRecorder.ts`.
 - **Contagem das punições:** constantes no topo de `services/web/backend/src/modules/server/punishment.service.ts`.
 - **Tempos:** o back-end registra a duração do Whisper e da LLM a cada fala, e o bot registra o total.

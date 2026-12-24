@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Bot de Discord que escucha canales de voz, transcribe las conversaciones en portugués<br>
+  Bot de Discord que escucha canales de voz, transcribe las conversaciones en portugués o inglés<br>
   y señala lo que es inapropiado para menores de 18 años, casi en tiempo real.
 </p>
 
@@ -24,7 +24,7 @@
 </p>
 
 > [!NOTE]
-> Por ahora, Eldon solo entiende llamadas en **portugués**. El panel está en portugués e inglés, y los comandos y mensajes del bot en Discord están en portugués. Los ejemplos de las imágenes están traducidos.
+> Por defecto, Eldon escucha llamadas en **portugués**. Para inglés, o ambos, consulta [Idioma de la llamada](#idioma-de-la-llamada). Todavía no evalúa llamadas en español. El panel está en portugués e inglés, y los comandos y mensajes del bot en Discord están en portugués. Los ejemplos de las imágenes están traducidos.
 
 ## Qué hace
 
@@ -132,6 +132,20 @@ Abre `http://localhost:5173`, entra con Discord e invita a Eldon con el botón *
 
 En el plan gratuito, Groq limita la cantidad de frases por minuto y por día; lo que supere el límite no se evalúa. Consulta [los límites de tu cuenta](https://console.groq.com/settings/limits).
 
+### Idioma de la llamada
+
+La variable `VOICE_LANGUAGE`, en el `.env`, define lo que Eldon escucha en todos los servidores de tu instalación:
+
+| Valor | Qué escucha |
+|---|---|
+| `pt` | Portugués. Es la opción inicial |
+| `en` | Inglés |
+| `auto` | Portugués e inglés: el idioma de cada frase se reconoce al momento |
+
+Esta configuración es de Eldon, y no hay nada que cambiar en tu cuenta de Groq: el Whisper que se ejecuta allí entiende varios idiomas, y es Eldon quien le dice cuál esperar. Si todos en la llamada hablan el mismo idioma, elige `pt` o `en`: según [Groq](https://console.groq.com/docs/speech-to-text), indicar el idioma mejora la precisión y la velocidad.
+
+Reinicia `npm run dev` después de cambiarla. Si tu `.env` aún no tiene esa línea, añádela o ejecuta `npm run setup` de nuevo.
+
 <details>
 <summary><b>Variables del <code>.env</code></b></summary>
 
@@ -140,6 +154,7 @@ En el plan gratuito, Groq limita la cantidad de frases por minuto y por día; lo
 | `CLIENT_ID`, `CLIENT_SECRET` | Credenciales de la pestaña OAuth2 en Discord |
 | `DISCORD_TOKEN` | Token de la pestaña Bot en Discord |
 | `GROQ_API_KEY` | Clave de Groq |
+| `VOICE_LANGUAGE` | [Idioma de la llamada](#idioma-de-la-llamada): `pt`, `en` o `auto`. Por defecto: `pt` |
 | `DATABASE_URL` | Conexión con Postgres |
 | `JWT_SECRET` | Firma la sesión del panel. Lo genera `setup` |
 | `BOT_API_KEY` | Clave que usa el bot para hablar con la API. La genera `setup` |
@@ -158,7 +173,7 @@ En el plan gratuito, Groq limita la cantidad de frases por minuto y por día; lo
 
 ## Ajustes
 
-- **Modelos y prompt:** constantes al inicio de `services/web/backend/src/modules/server/moderation.service.ts`. Si la precisión de la transcripción importa más que el coste y la velocidad, usa `whisper-large-v3`.
+- **Modelos y prompts (uno por idioma):** constantes al inicio de `services/web/backend/src/modules/server/moderation.service.ts`. Si la precisión de la transcripción importa más que el coste y la velocidad, usa `whisper-large-v3`.
 - **Tamaño de los fragmentos:** constantes al inicio de `services/bot/src/voiceRecorder.ts`.
 - **Cuenta de las sanciones:** constantes al inicio de `services/web/backend/src/modules/server/punishment.service.ts`.
 - **Tiempos:** el back-end registra cuánto tardan Whisper y la LLM en cada frase, y el bot registra el total.
