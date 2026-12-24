@@ -1,5 +1,5 @@
 import { EndBehaviorType, type VoiceConnection } from '@discordjs/voice';
-import type { Guild } from 'discord.js';
+import { PermissionFlagsBits, type Guild, type GuildMember } from 'discord.js';
 import { moderateAudio } from './backend.js';
 import { createOggOpus } from './oggOpus.js';
 
@@ -7,6 +7,13 @@ const PACKETS_PER_SECOND = 50; // cada pacote Opus do Discord tem 20ms
 const MIN_PACKETS = PACKETS_PER_SECOND * 0.5;
 const MAX_PACKETS = PACKETS_PER_SECOND * 9;
 const SILENCE_MS = 100;
+
+/** Na dúvida (pessoa não encontrada), registra sem punir. */
+const isProtected = (guild: Guild, member: GuildMember | null) =>
+    !member ||
+    member.user.bot ||
+    member.id === guild.ownerId ||
+    member.permissions.has(PermissionFlagsBits.Administrator);
 
 export function recordVoice(connection: VoiceConnection, guild: Guild) {
     const { receiver } = connection;
@@ -25,11 +32,13 @@ export function recordVoice(connection: VoiceConnection, guild: Guild) {
                 discordChannelId,
                 discordUserId: userId,
                 discordUsername,
+                roleIds: member ? [...member.roles.cache.keys()] : [],
+                isProtected: isProtected(guild, member),
                 audio: createOggOpus(packets),
             });
 
             const elapsed = Math.round(performance.now() - startedAt);
-            const verdict = result.isInappropriate ? `SINALIZADO: ${result.reason}` : 'ok';
+            const verdict = result.category ? `SINALIZADO: ${result.reason}` : 'ok';
             console.log(`[Voice] ${discordUsername} (${elapsed}ms, ${verdict}): ${result.transcription}`);
         } catch (error) {
             console.error(`[Voice] Erro ao processar áudio de ${userId}:`, error);
