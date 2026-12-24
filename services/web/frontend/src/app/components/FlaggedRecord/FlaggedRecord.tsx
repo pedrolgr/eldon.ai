@@ -33,7 +33,8 @@ export function FlaggedRecord({ user, userId, channel, when, text, reason, tags 
         {when ? <span className="record-when">{when}</span> : null}
       </header>
       {text ? (
-        <blockquote className="record-text" lang="pt-BR">
+        // A fala pode estar em português ou inglês; lang vazio quer dizer idioma desconhecido.
+        <blockquote className="record-text" lang="">
           {markOffensiveWords(text).map((part, index) =>
             part.offensive ? <mark key={index}>{part.text}</mark> : part.text,
           )}

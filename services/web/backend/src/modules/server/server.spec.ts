@@ -63,6 +63,7 @@ describe('Server API', () => {
     process.env.JWT_SECRET = 'segredo';
     process.env.BOT_API_KEY = 'chave-do-bot';
     process.env.CLIENT_ID = '42';
+    process.env.VOICE_LANGUAGE = 'pt';
     process.env.API_URL = 'http://localhost:3000';
     process.env.FRONTEND_URL = 'http://localhost:5173';
 
@@ -161,6 +162,39 @@ describe('Server API', () => {
     expect(Buffer.from(data.audio as Uint8Array).toString()).toBe('OggS-audio');
     // Sem regras configuradas o Eldon só registra.
     expect(prisma.punishment.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['pt', 'pt'],
+    ['en', 'en'],
+    ['auto', null],
+  ])('com VOICE_LANGUAGE=%s envia o idioma %s', async (setting, language) => {
+    process.env.VOICE_LANGUAGE = setting;
+    fetchMock.mockResolvedValueOnce(json({ text: '' }));
+
+    await sendAudio().expect(201);
+
+    const [[, { body }]] = fetchMock.mock.calls as [
+      [string, { body: FormData }],
+    ];
+    expect(body.get('language')).toBe(language);
+  });
+
+  it.each([
+    ['Portuguese', 'em português'],
+    ['English', 'in English'],
+  ])('avalia fala em %s com o prompt do idioma', async (language, prompt) => {
+    fetchMock
+      .mockResolvedValueOnce(json({ text: 'fala', language }))
+      .mockResolvedValueOnce(llmAnswer({ category: 'NONE', reason: null }));
+
+    await sendAudio().expect(201);
+
+    const [, [, { body }]] = fetchMock.mock.calls as [
+      unknown,
+      [string, { body: string }],
+    ];
+    expect(body).toContain(prompt);
   });
 
   it('não chama a LLM quando a transcrição é vazia', async () => {

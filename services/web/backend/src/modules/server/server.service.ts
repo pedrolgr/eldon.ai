@@ -98,9 +98,12 @@ export class ServerService {
     filename: string,
   ) {
     const startedAt = performance.now();
-    const transcription = await this.moderation.transcribe(audio, filename);
+    const { text: transcription, language } = await this.moderation.transcribe(
+      audio,
+      filename,
+    );
     const transcribedAt = performance.now();
-    const decision = await this.moderation.classify(transcription);
+    const decision = await this.moderation.classify(transcription, language);
 
     this.logger.log(
       `Whisper ${Math.round(transcribedAt - startedAt)}ms, ` +

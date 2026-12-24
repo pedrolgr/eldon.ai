@@ -107,7 +107,7 @@ const pt = {
         },
         {
           name: "Transcreve",
-          text: "O Whisper, rodando na Groq, transforma o áudio em texto em português.",
+          text: "O Whisper, rodando na Groq, transforma o áudio em texto.",
         },
         {
           name: "Avalia",
@@ -187,7 +187,7 @@ const pt = {
         },
         {
           question: "Ele entende outros idiomas?",
-          answer: "Por enquanto, só português.",
+          answer: "Ele ouve português e inglês. Quem roda o Eldon escolhe um dos dois ou deixa ele reconhecer o idioma de cada fala.",
         },
       ],
     },
@@ -494,7 +494,7 @@ const en: Copy = {
         },
         {
           name: "Transcribes",
-          text: "Whisper, running on Groq, turns the audio into Portuguese text.",
+          text: "Whisper, running on Groq, turns the audio into text.",
         },
         {
           name: "Weighs it",
@@ -574,7 +574,7 @@ const en: Copy = {
         },
         {
           question: "Does it understand other languages?",
-          answer: "Only Portuguese for now.",
+          answer: "It listens to Portuguese and English. Whoever runs Eldon picks one of them or lets it recognise the language of each sentence.",
         },
       ],
     },
